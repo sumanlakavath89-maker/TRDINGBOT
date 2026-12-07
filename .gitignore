@@ -1,0 +1,30 @@
+# Secrets and environment files
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*credentials*
+
+# Local runtime SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+venv/
+.venv/
+env/
+
+# Large local candle cache (reproducible via CoinDCX API)
+data_cache/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
