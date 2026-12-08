@@ -1,0 +1,468 @@
+{
+  "run_id": "stage19_20261208_154743",
+  "session_note": "Asian open 05:30 IST -> entry window [06:30, 23:30) IST -> mandatory close 23:30 IST.",
+  "data_quality": {
+    "B-BTC_USDT": {
+      "15m": {
+        "ok": true,
+        "interval": "15m",
+        "total_rows": 35040,
+        "expected_bars": 35040,
+        "completeness_pct": 100.0,
+        "start_utc": "2025-12-08 15:15:00+00:00",
+        "end_utc": "2026-12-08 15:00:00+00:00",
+        "monotonic_increasing": true,
+        "duplicate_timestamps": 0,
+        "gap_count": 0,
+        "missing_bars": 0,
+        "invalid_ohlc": 0
+      },
+      "4h": {
+        "ok": true,
+        "interval": "4h",
+        "total_rows": 2192,
+        "expected_bars": 2192,
+        "completeness_pct": 100.0,
+        "start_utc": "2025-12-07 20:00:00+00:00",
+        "end_utc": "2026-12-08 00:00:00+00:00",
+        "monotonic_increasing": true,
+        "duplicate_timestamps": 0,
+        "gap_count": 0,
+        "missing_bars": 0,
+        "invalid_ohlc": 0
+      }
+    },
+    "B-ETH_USDT": {
+      "15m": {
+        "ok": true,
+        "interval": "15m",
+        "total_rows": 35040,
+        "expected_bars": 35040,
+        "completeness_pct": 100.0,
+        "start_utc": "2025-12-08 15:15:00+00:00",
+        "end_utc": "2026-12-08 15:00:00+00:00",
+        "monotonic_increasing": true,
+        "duplicate_timestamps": 0,
+        "gap_count": 0,
+        "missing_bars": 0,
+        "invalid_ohlc": 0
+      },
+      "4h": {
+        "ok": true,
+        "interval": "4h",
+        "total_rows": 2192,
+        "expected_bars": 2192,
+        "completeness_pct": 100.0,
+        "start_utc": "2025-12-07 20:00:00+00:00",
+        "end_utc": "2026-12-08 00:00:00+00:00",
+        "monotonic_increasing": true,
+        "duplicate_timestamps": 0,
+        "gap_count": 0,
+        "missing_bars": 0,
+        "invalid_ohlc": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "spot",
+      "start": "2026-01-11",
+      "end": "2026-12-08",
+      "total_trades": 68,
+      "trades_per_day": 0.206,
+      "long_trades": 68,
+      "short_trades": 0,
+      "long_net_pnl": -338.4,
+      "short_net_pnl": 0.0,
+      "blocked_by_4h_filter": 1608,
+      "rejected_by_volume": 855,
+      "rejected_by_session": 22,
+      "win_rate": 39.71,
+      "gross_pnl": 78.05,
+      "net_pnl": -338.4,
+      "return_pct": -6.77,
+      "profit_factor": 0.57,
+      "expectancy": -4.98,
+      "max_dd_pct": 7.8,
+      "avg_hold_hrs": 4.71,
+      "avg_qty": 0.040922,
+      "avg_notional": 3061.53,
+      "max_planned_risk_pct": 0.5,
+      "fees": 208.22,
+      "slippage": 208.22,
+      "funding": 0.0,
+      "daily_forced_closes": 24,
+      "daily_loss_breaches": 0,
+      "by_regime": {
+        "CHOP_TRANSITION": {
+          "trades": 21,
+          "net_pnl": -13.26
+        },
+        "UPTREND": {
+          "trades": 47,
+          "net_pnl": -325.14
+        }
+      },
+      "stage5_net_pnl": -32.91,
+      "stage18_net_pnl": -3131.67
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "start": "2026-01-11",
+      "end": "2026-12-08",
+      "total_trades": 150,
+      "trades_per_day": 0.453,
+      "long_trades": 68,
+      "short_trades": 82,
+      "long_net_pnl": -332.69,
+      "short_net_pnl": -353.25,
+      "blocked_by_4h_filter": 1435,
+      "rejected_by_volume": 809,
+      "rejected_by_session": 36,
+      "win_rate": 40.67,
+      "gross_pnl": 184.92,
+      "net_pnl": -685.93,
+      "return_pct": -13.72,
+      "profit_factor": 0.589,
+      "expectancy": -4.57,
+      "max_dd_pct": 15.51,
+      "avg_hold_hrs": 4.34,
+      "avg_qty": 0.039401,
+      "avg_notional": 2832.43,
+      "max_planned_risk_pct": 0.5,
+      "fees": 424.87,
+      "slippage": 424.87,
+      "funding": 21.12,
+      "daily_forced_closes": 58,
+      "daily_loss_breaches": 0,
+      "by_regime": {
+        "CHOP_TRANSITION": {
+          "trades": 35,
+          "net_pnl": -34.95
+        },
+        "DOWNTREND": {
+          "trades": 68,
+          "net_pnl": -331.01
+        },
+        "UPTREND": {
+          "trades": 47,
+          "net_pnl": -319.97
+        }
+      },
+      "stage5_net_pnl": 4.43,
+      "stage18_net_pnl": -4449.84
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "spot",
+      "start": "2026-01-11",
+      "end": "2026-12-08",
+      "total_trades": 44,
+      "trades_per_day": 0.133,
+      "long_trades": 44,
+      "short_trades": 0,
+      "long_net_pnl": -128.18,
+      "short_net_pnl": 0.0,
+      "blocked_by_4h_filter": 1577,
+      "rejected_by_volume": 843,
+      "rejected_by_session": 18,
+      "win_rate": 47.73,
+      "gross_pnl": 91.65,
+      "net_pnl": -128.18,
+      "return_pct": -2.56,
+      "profit_factor": 0.719,
+      "expectancy": -2.91,
+      "max_dd_pct": 2.85,
+      "avg_hold_hrs": 4.72,
+      "avg_qty": 1.102152,
+      "avg_notional": 2497.1,
+      "max_planned_risk_pct": 0.5,
+      "fees": 109.92,
+      "slippage": 109.92,
+      "funding": 0.0,
+      "daily_forced_closes": 19,
+      "daily_loss_breaches": 0,
+      "by_regime": {
+        "CHOP_TRANSITION": {
+          "trades": 6,
+          "net_pnl": -29.01
+        },
+        "UPTREND": {
+          "trades": 38,
+          "net_pnl": -99.17
+        }
+      },
+      "stage5_net_pnl": -4.77,
+      "stage18_net_pnl": -3188.69
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "start": "2026-01-11",
+      "end": "2026-12-08",
+      "total_trades": 120,
+      "trades_per_day": 0.363,
+      "long_trades": 44,
+      "short_trades": 76,
+      "long_net_pnl": -131.15,
+      "short_net_pnl": -342.29,
+      "blocked_by_4h_filter": 1417,
+      "rejected_by_volume": 799,
+      "rejected_by_session": 32,
+      "win_rate": 40.0,
+      "gross_pnl": 96.61,
+      "net_pnl": -473.44,
+      "return_pct": -9.47,
+      "profit_factor": 0.646,
+      "expectancy": -3.95,
+      "max_dd_pct": 11.69,
+      "avg_hold_hrs": 4.63,
+      "avg_qty": 1.086197,
+      "avg_notional": 2316.39,
+      "max_planned_risk_pct": 0.5,
+      "fees": 278.01,
+      "slippage": 278.01,
+      "funding": 14.04,
+      "daily_forced_closes": 49,
+      "daily_loss_breaches": 0,
+      "by_regime": {
+        "CHOP_TRANSITION": {
+          "trades": 13,
+          "net_pnl": -131.75
+        },
+        "DOWNTREND": {
+          "trades": 69,
+          "net_pnl": -237.96
+        },
+        "UPTREND": {
+          "trades": 38,
+          "net_pnl": -103.73
+        }
+      },
+      "stage5_net_pnl": 110.91,
+      "stage18_net_pnl": -4446.52
+    }
+  ],
+  "splits": [
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "spot",
+      "window": "TRAIN (50%)",
+      "trades": 33,
+      "net_pnl": -121.56,
+      "return_pct": -2.43,
+      "max_dd_pct": 3.31
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "spot",
+      "window": "VAL (25%)",
+      "trades": 27,
+      "net_pnl": -226.68,
+      "return_pct": -4.53,
+      "max_dd_pct": 5.38
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "spot",
+      "window": "OOS (25%)",
+      "trades": 8,
+      "net_pnl": 4.65,
+      "return_pct": 0.09,
+      "max_dd_pct": 1.48
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "window": "TRAIN (50%)",
+      "trades": 85,
+      "net_pnl": -366.17,
+      "return_pct": -7.32,
+      "max_dd_pct": 8.25
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "window": "VAL (25%)",
+      "trades": 39,
+      "net_pnl": -284.63,
+      "return_pct": -5.69,
+      "max_dd_pct": 6.69
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "window": "OOS (25%)",
+      "trades": 26,
+      "net_pnl": -64.05,
+      "return_pct": -1.28,
+      "max_dd_pct": 3.78
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "spot",
+      "window": "TRAIN (50%)",
+      "trades": 16,
+      "net_pnl": -35.29,
+      "return_pct": -0.71,
+      "max_dd_pct": 2.56
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "spot",
+      "window": "VAL (25%)",
+      "trades": 22,
+      "net_pnl": -73.1,
+      "return_pct": -1.46,
+      "max_dd_pct": 2.58
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "spot",
+      "window": "OOS (25%)",
+      "trades": 6,
+      "net_pnl": -20.76,
+      "return_pct": -0.42,
+      "max_dd_pct": 0.66
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "window": "TRAIN (50%)",
+      "trades": 69,
+      "net_pnl": -250.22,
+      "return_pct": -5.0,
+      "max_dd_pct": 7.19
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "window": "VAL (25%)",
+      "trades": 25,
+      "net_pnl": -147.44,
+      "return_pct": -2.95,
+      "max_dd_pct": 3.89
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "window": "OOS (25%)",
+      "trades": 26,
+      "net_pnl": -90.2,
+      "return_pct": -1.8,
+      "max_dd_pct": 4.36
+    }
+  ],
+  "stress_tests": [
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "spot",
+      "scenario": "1.5x_cost",
+      "trades": 68,
+      "net_pnl": -482.2,
+      "return_pct": -9.64,
+      "max_dd_pct": 10.53
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "spot",
+      "scenario": "2.0x_cost",
+      "trades": 68,
+      "net_pnl": -590.8,
+      "return_pct": -11.82,
+      "max_dd_pct": 12.59
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "scenario": "1.5x_cost",
+      "trades": 150,
+      "net_pnl": -947.58,
+      "return_pct": -18.95,
+      "max_dd_pct": 20.25
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "scenario": "2.0x_cost",
+      "trades": 150,
+      "net_pnl": -1139.82,
+      "return_pct": -22.8,
+      "max_dd_pct": 23.71
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "scenario": "2x_funding",
+      "trades": 150,
+      "net_pnl": -705.58,
+      "return_pct": -14.11,
+      "max_dd_pct": 15.87
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "market_type": "futures",
+      "scenario": "3x_funding",
+      "trades": 150,
+      "net_pnl": -725.14,
+      "return_pct": -14.5,
+      "max_dd_pct": 16.22
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "spot",
+      "scenario": "1.5x_cost",
+      "trades": 44,
+      "net_pnl": -213.17,
+      "return_pct": -4.26,
+      "max_dd_pct": 4.26
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "spot",
+      "scenario": "2.0x_cost",
+      "trades": 44,
+      "net_pnl": -278.62,
+      "return_pct": -5.57,
+      "max_dd_pct": 5.57
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "scenario": "1.5x_cost",
+      "trades": 120,
+      "net_pnl": -656.43,
+      "return_pct": -13.13,
+      "max_dd_pct": 14.86
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "scenario": "2.0x_cost",
+      "trades": 120,
+      "net_pnl": -799.6,
+      "return_pct": -15.99,
+      "max_dd_pct": 17.35
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "scenario": "2x_funding",
+      "trades": 120,
+      "net_pnl": -486.93,
+      "return_pct": -9.74,
+      "max_dd_pct": 11.94
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "market_type": "futures",
+      "scenario": "3x_funding",
+      "trades": 120,
+      "net_pnl": -500.39,
+      "return_pct": -10.01,
+      "max_dd_pct": 12.19
+    }
+  ]
+}
