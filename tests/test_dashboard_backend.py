@@ -17,6 +17,7 @@ def temp_db(tmp_path, monkeypatch):
     test_db = str(tmp_path / "test_bot.db")
     monkeypatch.setattr(db, "DB", test_db)
     db.init()
+    db.set_setting("fee_pct", 0.05)
     return test_db
 
 

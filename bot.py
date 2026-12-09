@@ -22,27 +22,39 @@ def close_trade(s, t, exit_price, reason):
 
 
 def manage(s):
-    """Stop-loss + ATR trailing stop, each trade evaluated on its own pair's candles."""
+    """SL + fixed 1:2 TP + breakeven move at +1.8R, evaluated on each trade's pair."""
     cache = {}
     for t in open_trades():
         h1 = cache.setdefault(t["market"], candles(t["market"], "1h"))
         cur = h1.iloc[-1]
-        a = strategy.atr(h1.iloc[:-1]).iloc[-1]
+        entry = float(t["entry"])
+        stop = float(t["stop"])
+        init_stop = float(t.get("initial_stop") or stop)
+        r_dist = abs(entry - init_stop)
+        tp = t.get("take_profit")
+
         if t["side"] == "LONG":
-            if cur.low <= t["stop"]:
-                close_trade(s, t, t["stop"], "stop")
+            if cur.low <= stop:
+                reason = "breakeven" if abs(stop - entry) < 1e-9 else "stop"
+                close_trade(s, t, min(float(cur.open), stop), reason)
                 continue
-            new = cur.high - a * float(s["atr_trail_mult"])
-            better = new > t["stop"]
+            if tp is not None and cur.high >= float(tp):
+                close_trade(s, t, float(tp), "take_profit")
+                continue
+            if r_dist > 0 and cur.high >= entry + 1.8 * r_dist and stop < entry:
+                with db.conn() as c:
+                    c.execute("UPDATE trades SET stop=? WHERE id=?", (entry, t["id"]))
         else:
-            if cur.high >= t["stop"]:
-                close_trade(s, t, t["stop"], "stop")
+            if cur.high >= stop:
+                reason = "breakeven" if abs(stop - entry) < 1e-9 else "stop"
+                close_trade(s, t, max(float(cur.open), stop), reason)
                 continue
-            new = cur.low + a * float(s["atr_trail_mult"])
-            better = new < t["stop"]
-        if better:
-            with db.conn() as c:
-                c.execute("UPDATE trades SET stop=? WHERE id=?", (float(new), t["id"]))
+            if tp is not None and cur.low <= float(tp):
+                close_trade(s, t, float(tp), "take_profit")
+                continue
+            if r_dist > 0 and cur.low <= entry - 1.8 * r_dist and stop > entry:
+                with db.conn() as c:
+                    c.execute("UPDATE trades SET stop=? WHERE id=?", (entry, t["id"]))
 
 
 def log_signal(pair, sig, note, diag=None, market_type=None, status="LOGGED"):
@@ -84,6 +96,17 @@ def step(last_candle):
     manage(s)
     h1, h4 = candles(pair, "1h"), candles(pair, "4h")
 
+    # Enforce daily loss limit emergency policy (flatten open positions, halt entries until next UTC day)
+    cur_prices = {pair: float(h1.close.iloc[-1])}
+    for t in open_trades():
+        if t["market"] not in cur_prices:
+            cur_prices[t["market"]] = float(candles(t["market"], "1h").close.iloc[-1])
+    if risk.daily_limit_hit(s, current_prices=cur_prices):
+        for t in open_trades():
+            close_trade(s, t, cur_prices[t["market"]], "daily_loss_limit")
+        db.log_event("WARNING", "risk", "Daily loss limit breached: flattened open paper positions and halted entries until next UTC day.")
+        return
+
     cid = h1.time.iloc[-2]
     if last_candle.get(pair) == cid:
         return
@@ -112,7 +135,8 @@ def step(last_candle):
         return
 
     entry = float(h1.close.iloc[-2])
-    qty, dist = risk.position_size(s, entry, a)
+    stop, tp, dist = strategy.swing_stop_and_tp(h1_closed, sig, entry, a)
+    qty, _ = risk.position_size(s, entry, a, stop_price=stop)
     if qty <= 0:
         log_signal(pair, sig, "position size <= 0", diag=diag, market_type=s["market_type"], status="SKIPPED_SIZE")
         return
@@ -128,8 +152,7 @@ def step(last_candle):
         db.log_event("WARNING", "risk", f"Blocked {sig} on {pair}: {reason_str}")
         return
 
-    stop = entry - dist if sig == "LONG" else entry + dist
-    accounting.open_paper_trade(s, pair, s["market_type"], sig, entry, stop, qty, why)
+    accounting.open_paper_trade(s, pair, s["market_type"], sig, entry, stop, qty, why, take_profit=tp)
     log_signal(pair, sig, why, diag=diag, market_type=s["market_type"], status="EXECUTED")
 
 

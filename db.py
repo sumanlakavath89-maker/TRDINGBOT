@@ -11,8 +11,8 @@ DEFAULTS = {
     "spot_capital": "5000",    # paper spot account starting capital
     "futures_capital": "5000", # paper futures account starting capital
     "risk_pct": "0.5",         # % of capital risked per trade
-    "daily_loss_pct": "2.0",   # stop trading for the day after this % loss
-    "fee_pct": "0.05",         # per side, % of notional
+    "daily_loss_pct": "5.0",   # stop trading for the day after this % loss
+    "fee_pct": "",             # unconfigured until verified from CoinDCX account or user
     "slippage_pct": "0.05",    # per side slippage assumption (%)
     "funding_rate_pct": "0.01",# per 8h futures funding rate assumption (%)
     "pair": "B-BTC_USDT",      # CoinDCX pair format
@@ -61,10 +61,12 @@ def init():
         """)
         _ensure_columns(c, "trades", {
             "initial_stop": "REAL",
+            "take_profit": "REAL",
             "entry_fee": "REAL DEFAULT 0.0",
             "exit_fee": "REAL DEFAULT 0.0",
             "slippage": "REAL DEFAULT 0.0",
             "funding": "REAL DEFAULT 0.0",
+            "tds": "REAL DEFAULT 0.0",
             "leverage": "REAL DEFAULT 1.0",
             "margin_used": "REAL DEFAULT 0.0",
             "signal_note": "TEXT",
@@ -122,9 +124,11 @@ def validate_settings(cfg):
     daily_loss = float(cfg.get("daily_loss_pct", 0))
     if not (0.1 <= daily_loss <= 50.0):
         errors.append("Daily loss limit must be between 0.1% and 50.0%.")
-    fee_pct = float(cfg.get("fee_pct", 0))
-    if not (0.0 <= fee_pct <= 5.0):
-        errors.append("Fee per side must be between 0.0% and 5.0%.")
+    raw_fee = cfg.get("fee_pct", "")
+    if raw_fee not in ("", None):
+        fee_pct = float(raw_fee)
+        if not (0.0 <= fee_pct <= 5.0):
+            errors.append("Fee per side must be between 0.0% and 5.0%.")
     slip_pct = float(cfg.get("slippage_pct", 0))
     if not (0.0 <= slip_pct <= 5.0):
         errors.append("Slippage assumption must be between 0.0% and 5.0%.")

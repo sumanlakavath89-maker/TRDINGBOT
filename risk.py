@@ -18,16 +18,35 @@ def _account_capital(s, market_type):
     return float(s.get("futures_capital", _total_capital(s)))
 
 
-def position_size(s, entry, atr):
-    if not atr or atr != atr or atr <= 0 or entry <= 0:
+def position_size(s, entry, atr, stop_price=None):
+    """Size position so max loss at stop (including entry/exit fees & slippage) never exceeds 0.5% of account capital."""
+    if entry <= 0:
         return 0.0, 0.0
     mtype = str(s.get("market_type", "futures")).lower()
     acct_cap = _account_capital(s, mtype)
-    stop_dist = atr * float(s["atr_stop_mult"])
-    risk_amt = acct_cap * float(s["risk_pct"]) / 100.0
-    qty = risk_amt / stop_dist
+    eff_risk_pct = min(float(s.get("risk_pct", 0.5)), 0.5)
+    risk_amt = acct_cap * eff_risk_pct / 100.0
+
+    if stop_price is not None:
+        s_px = float(stop_price)
+        stop_dist = abs(float(entry) - s_px)
+    else:
+        if not atr or atr != atr or atr <= 0:
+            return 0.0, 0.0
+        stop_dist = float(atr) * float(s["atr_stop_mult"])
+        s_px = float(entry) - stop_dist
+
+    if stop_dist <= 0:
+        return 0.0, 0.0
+
+    raw_fee = s.get("fee_pct")
+    if raw_fee in ("", None):
+        raise ValueError("Exact CoinDCX fee_pct is unavailable; cannot size trade without verified fee rate.")
+    charge_rate = (float(raw_fee) + float(s.get("slippage_pct", 0.05))) / 100.0
+    loss_per_unit = stop_dist + (float(entry) + max(0.0, s_px)) * charge_rate
+    qty = risk_amt / loss_per_unit if loss_per_unit > 0 else 0.0
     lev = 1.0 if mtype == "spot" else float(s["max_leverage"])
-    qty = min(qty, acct_cap * lev / entry)
+    qty = min(qty, acct_cap * lev / float(entry))
     return qty, stop_dist
 
 
@@ -64,7 +83,13 @@ def daily_pnl_breakdown(s, trades=None, current_prices=None, now_ts=None):
                 unrealized_daily += enriched["unrealized_net"]
 
     total_cap = _total_capital(s)
-    daily_limit_amt = total_cap * float(s.get("daily_loss_pct", 2.0)) / 100.0
+    prior_realized = sum(
+        float(t.get("pnl") or 0.0)
+        for t in trades
+        if t["status"] == "CLOSED" and (t.get("closed_at") or 0) < start
+    )
+    starting_daily_cap = max(0.0, total_cap + prior_realized)
+    daily_limit_amt = starting_daily_cap * float(s.get("daily_loss_pct", 5.0)) / 100.0
     total_daily = (realized_daily + unrealized_daily) if unrealized_available else realized_daily
     remaining_allowance = daily_limit_amt + total_daily
     breached = total_daily <= -daily_limit_amt

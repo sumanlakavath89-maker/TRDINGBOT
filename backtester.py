@@ -1,15 +1,60 @@
 """Backtesting engine using the exact same strategy and accounting rules as paper trading.
-Never uses synthetic historical data; prevents look-ahead bias strictly.
+Enforces swing SL, fixed 1:2 TP, +1.8R breakeven, 0.5% risk incl. charges, and 5% daily loss limit.
+Never uses synthetic historical data; prevents look-ahead bias and same-bar re-entry strictly.
 """
 import pandas as pd
 import market_data
 import strategy
 import accounting
+import cost_model
 
 
 def _to_sec(ts):
     ts = float(ts)
     return ts / 1000.0 if ts > 1e12 else ts
+
+
+def _close_bt_position(open_pos, exit_price, bar_ts, reason, pair, mtype, fee_pct, slippage_pct, funding_rate_pct):
+    d = 1 if open_pos["side"] == "LONG" else -1
+    qty = open_pos["qty"]
+    entry = open_pos["entry"]
+    e_fee = open_pos["entry_fee"]
+    x_fee = accounting.calc_fee(exit_price, qty, fee_pct)
+    e_slip = open_pos["entry_slip"]
+    x_slip = accounting.calc_slippage(exit_price, qty, slippage_pct)
+    funding = accounting.calc_funding(entry, qty, open_pos["opened_at"], bar_ts, funding_rate_pct, mtype)
+    gross = (exit_price - entry) * qty * d
+    net_pnl = gross - (e_fee + x_fee) - (e_slip + x_slip) - funding
+    return {
+        "opened_at": open_pos["opened_at"],
+        "closed_at": bar_ts,
+        "market": pair,
+        "market_type": mtype,
+        "side": open_pos["side"],
+        "entry": entry,
+        "exit": float(exit_price),
+        "qty": qty,
+        "gross_pnl": gross,
+        "fees": e_fee + x_fee,
+        "slippage": e_slip + x_slip,
+        "funding": funding,
+        "pnl": net_pnl,
+        "reason": reason,
+        "signal_note": open_pos["signal_note"],
+    }
+
+
+def _mtm_equity(equity, open_pos, bar_close, bar_ts, mtype, fee_pct, slippage_pct, funding_rate_pct):
+    if open_pos is None:
+        return equity
+    d = 1 if open_pos["side"] == "LONG" else -1
+    qty = open_pos["qty"]
+    entry = open_pos["entry"]
+    gross = (float(bar_close) - entry) * qty * d
+    est_exit_fee = accounting.calc_fee(bar_close, qty, fee_pct)
+    est_exit_slip = accounting.calc_slippage(bar_close, qty, slippage_pct)
+    funding = accounting.calc_funding(entry, qty, open_pos["opened_at"], bar_ts, funding_rate_pct, mtype)
+    return equity + gross - open_pos["entry_fee"] - open_pos["entry_slip"] - est_exit_fee - est_exit_slip - funding
 
 
 def run_backtest(
@@ -19,8 +64,9 @@ def run_backtest(
     end_date,
     initial_capital=10000.0,
     risk_pct=0.5,
+    daily_loss_pct=5.0,
     leverage=3.0,
-    fee_pct=0.05,
+    fee_pct=None,
     slippage_pct=0.05,
     funding_rate_pct=0.01,
     atr_stop_mult=1.5,
@@ -34,6 +80,18 @@ def run_backtest(
     mtype = str(market_type).lower()
     if mtype == "spot":
         leverage = 1.0
+    eff_risk_pct = min(float(risk_pct), 0.5)
+
+    if fee_pct in ("", None):
+        acct_fees = cost_model.fetch_account_fee_rates(pair, mtype)
+        return {
+            "ok": False,
+            "cost_data_complete": False,
+            "error": (
+                f"Backtest cost data incomplete: {acct_fees['reason']} "
+                "Provide verified CoinDCX account fee rates or explicit execution-fill fees (no default 0.05% fallback)."
+            ),
+        }
 
     try:
         h1_raw = h1_df.copy() if h1_df is not None else market_data.candles(pair, "1h", limit=1000)
@@ -53,7 +111,6 @@ def run_backtest(
     h1_in_range = h1_raw[h1_raw["ts_sec"] <= end_ts].reset_index(drop=True)
     h4_in_range = h4_raw[h4_raw["ts_sec"] <= end_ts].reset_index(drop=True)
 
-    # Exclude currently forming candle if it is the latest overall candle
     if len(h1_in_range) == len(h1_raw) and len(h1_in_range) > 1:
         h1_in_range = h1_in_range.iloc[:-1].reset_index(drop=True)
     if len(h4_in_range) == len(h4_raw) and len(h4_in_range) > 1:
@@ -68,7 +125,6 @@ def run_backtest(
             ),
         }
 
-    # Find first index in [start_ts, end_ts] that also has enough lookback
     eval_indices = h1_in_range.index[h1_in_range["ts_sec"] >= start_ts].tolist()
     if not eval_indices:
         return {
@@ -87,72 +143,82 @@ def run_backtest(
     equity_curve = []
     open_pos = None
 
+    current_day = None
+    day_start_equity = equity
+    blocked_day = None
+    daily_loss_breaches = 0
+
     for i in range(60, len(h1_in_range)):
         bar = h1_in_range.iloc[i]
         bar_ts = float(bar["ts_sec"])
         if bar_ts < start_ts:
             continue
 
-        # 1. Manage existing open position on bar i (using only closed prior ATR)
+        day_key = int(bar_ts // 86400)
+        if day_key != current_day:
+            current_day = day_key
+            day_start_equity = _mtm_equity(
+                equity, open_pos, bar["open"], bar_ts, mtype, fee_pct, slippage_pct, funding_rate_pct
+            )
+
+        # 1. Manage existing open position: SL (with gap-through) -> 1:2 TP -> +1.8R breakeven
         closed_on_bar = False
         if open_pos is not None:
-            atr_closed = strategy.atr(h1_in_range.iloc[:i]).iloc[-1]
             exited = False
+            exit_price = None
+            reason = None
+
             if open_pos["side"] == "LONG":
                 if bar["low"] <= open_pos["stop"]:
                     exit_price = min(float(bar["open"]), float(open_pos["stop"]))
+                    reason = "breakeven" if abs(open_pos["stop"] - open_pos["entry"]) < 1e-9 else "stop"
                     exited = True
-                    reason = "stop"
-                else:
-                    new_stop = bar["high"] - atr_closed * atr_trail_mult
-                    if new_stop > open_pos["stop"]:
-                        open_pos["stop"] = new_stop
+                elif bar["high"] >= open_pos["tp"]:
+                    exit_price = float(open_pos["tp"])
+                    reason = "take_profit"
+                    exited = True
+                elif bar["high"] >= open_pos["entry"] + 1.8 * open_pos["r_dist"] and open_pos["stop"] < open_pos["entry"]:
+                    open_pos["stop"] = open_pos["entry"]
             else:
                 if bar["high"] >= open_pos["stop"]:
                     exit_price = max(float(bar["open"]), float(open_pos["stop"]))
+                    reason = "breakeven" if abs(open_pos["stop"] - open_pos["entry"]) < 1e-9 else "stop"
                     exited = True
-                    reason = "stop"
-                else:
-                    new_stop = bar["low"] + atr_closed * atr_trail_mult
-                    if new_stop < open_pos["stop"]:
-                        open_pos["stop"] = new_stop
+                elif bar["low"] <= open_pos["tp"]:
+                    exit_price = float(open_pos["tp"])
+                    reason = "take_profit"
+                    exited = True
+                elif bar["low"] <= open_pos["entry"] - 1.8 * open_pos["r_dist"] and open_pos["stop"] > open_pos["entry"]:
+                    open_pos["stop"] = open_pos["entry"]
 
             if exited:
                 closed_on_bar = True
-                d = 1 if open_pos["side"] == "LONG" else -1
-                qty = open_pos["qty"]
-                entry = open_pos["entry"]
-                e_fee = open_pos["entry_fee"]
-                x_fee = accounting.calc_fee(exit_price, qty, fee_pct)
-                e_slip = open_pos["entry_slip"]
-                x_slip = accounting.calc_slippage(exit_price, qty, slippage_pct)
-                funding = accounting.calc_funding(
-                    entry, qty, open_pos["opened_at"], bar_ts, funding_rate_pct, mtype
+                rec = _close_bt_position(
+                    open_pos, exit_price, bar_ts, reason, pair, mtype, fee_pct, slippage_pct, funding_rate_pct
                 )
-                gross = (exit_price - entry) * qty * d
-                net_pnl = gross - (e_fee + x_fee) - (e_slip + x_slip) - funding
-                equity += net_pnl
-                trades.append({
-                    "opened_at": open_pos["opened_at"],
-                    "closed_at": bar_ts,
-                    "market": pair,
-                    "market_type": mtype,
-                    "side": open_pos["side"],
-                    "entry": entry,
-                    "exit": exit_price,
-                    "qty": qty,
-                    "gross_pnl": gross,
-                    "fees": e_fee + x_fee,
-                    "slippage": e_slip + x_slip,
-                    "funding": funding,
-                    "pnl": net_pnl,
-                    "reason": reason,
-                    "signal_note": open_pos["signal_note"],
-                })
+                equity += rec["pnl"]
+                trades.append(rec)
                 open_pos = None
 
-        # 2. Evaluate new entry only if flat and did not just exit on this bar
-        if not closed_on_bar and open_pos is None and equity > 0:
+        # 2. Enforce 5% daily loss limit (realized + unrealized + costs) & emergency flatten
+        mtm = _mtm_equity(equity, open_pos, bar["close"], bar_ts, mtype, fee_pct, slippage_pct, funding_rate_pct)
+        if blocked_day != day_key and day_start_equity > 0:
+            if (mtm - day_start_equity) <= -day_start_equity * (float(daily_loss_pct) / 100.0):
+                daily_loss_breaches += 1
+                blocked_day = day_key
+                if open_pos is not None:
+                    closed_on_bar = True
+                    rec = _close_bt_position(
+                        open_pos, float(bar["close"]), bar_ts, "daily_loss_limit",
+                        pair, mtype, fee_pct, slippage_pct, funding_rate_pct,
+                    )
+                    equity += rec["pnl"]
+                    trades.append(rec)
+                    open_pos = None
+                    mtm = equity
+
+        # 3. Evaluate new entry only if flat, not exited on this bar, and daily limit not hit
+        if not closed_on_bar and open_pos is None and blocked_day != day_key and equity > 0:
             h1_slice = h1_in_range.iloc[: i + 1]
             h4_slice = h4_in_range[h4_in_range["ts_sec"] + 10800.0 <= bar_ts]
             if len(h4_slice) >= 210:
@@ -161,68 +227,44 @@ def run_backtest(
                     sig = "NO_TRADE"
                 if sig in ("LONG", "SHORT") and a and a == a and a > 0:
                     entry = float(bar["close"])
-                    stop_dist = float(a) * float(atr_stop_mult)
-                    risk_amt = equity * float(risk_pct) / 100.0
-                    qty = risk_amt / stop_dist
+                    stop, tp, r_dist = strategy.swing_stop_and_tp(h1_slice, sig, entry, a)
+                    charge_rate = (float(fee_pct) + float(slippage_pct)) / 100.0
+                    loss_per_unit = r_dist + (entry + max(0.0, stop)) * charge_rate
+                    risk_amt = equity * eff_risk_pct / 100.0
+                    qty = risk_amt / loss_per_unit if loss_per_unit > 0 else 0.0
                     lev = 1.0 if mtype == "spot" else float(leverage)
                     qty = min(qty, equity * lev / entry)
                     if qty > 0:
-                        stop = entry - stop_dist if sig == "LONG" else entry + stop_dist
                         open_pos = {
                             "opened_at": bar_ts,
                             "side": sig,
                             "entry": entry,
                             "stop": stop,
+                            "tp": tp,
+                            "r_dist": r_dist,
                             "qty": qty,
                             "entry_fee": accounting.calc_fee(entry, qty, fee_pct),
                             "entry_slip": accounting.calc_slippage(entry, qty, slippage_pct),
                             "signal_note": why,
                         }
 
-        # Mark-to-market equity for curve
-        mtm = equity
-        if open_pos is not None:
-            d = 1 if open_pos["side"] == "LONG" else -1
-            mtm += (float(bar["close"]) - open_pos["entry"]) * open_pos["qty"] * d - open_pos["entry_fee"] - open_pos["entry_slip"]
+        mtm = _mtm_equity(equity, open_pos, bar["close"], bar_ts, mtype, fee_pct, slippage_pct, funding_rate_pct)
         if mtm > peak_equity:
             peak_equity = mtm
         dd = peak_equity - mtm
         dd_pct = (dd / peak_equity * 100.0) if peak_equity > 0 else 0.0
         equity_curve.append({"ts": bar_ts, "dt": bar["dt"], "equity": mtm, "drawdown": dd, "drawdown_pct": dd_pct})
 
-    # Close any open position at final bar close for backtest summary
+    # Close any open position at final bar close
     if open_pos is not None:
         last_bar = h1_in_range.iloc[-1]
         bar_ts = float(last_bar["ts_sec"])
-        exit_price = float(last_bar["close"])
-        d = 1 if open_pos["side"] == "LONG" else -1
-        qty = open_pos["qty"]
-        entry = open_pos["entry"]
-        e_fee = open_pos["entry_fee"]
-        x_fee = accounting.calc_fee(exit_price, qty, fee_pct)
-        e_slip = open_pos["entry_slip"]
-        x_slip = accounting.calc_slippage(exit_price, qty, slippage_pct)
-        funding = accounting.calc_funding(entry, qty, open_pos["opened_at"], bar_ts, funding_rate_pct, mtype)
-        gross = (exit_price - entry) * qty * d
-        net_pnl = gross - (e_fee + x_fee) - (e_slip + x_slip) - funding
-        equity += net_pnl
-        trades.append({
-            "opened_at": open_pos["opened_at"],
-            "closed_at": bar_ts,
-            "market": pair,
-            "market_type": mtype,
-            "side": open_pos["side"],
-            "entry": entry,
-            "exit": exit_price,
-            "qty": qty,
-            "gross_pnl": gross,
-            "fees": e_fee + x_fee,
-            "slippage": e_slip + x_slip,
-            "funding": funding,
-            "pnl": net_pnl,
-            "reason": "end_of_backtest",
-            "signal_note": open_pos["signal_note"],
-        })
+        rec = _close_bt_position(
+            open_pos, float(last_bar["close"]), bar_ts, "end_of_backtest",
+            pair, mtype, fee_pct, slippage_pct, funding_rate_pct,
+        )
+        equity += rec["pnl"]
+        trades.append(rec)
 
     net_profit = equity - float(initial_capital)
     total_return_pct = (net_profit / float(initial_capital) * 100.0) if initial_capital > 0 else 0.0
@@ -246,7 +288,11 @@ def run_backtest(
         "market_type": mtype,
         "initial_capital": float(initial_capital),
         "final_equity": equity,
+        "gross_pnl": sum(t["gross_pnl"] for t in trades),
         "net_profit": net_profit,
+        "total_fees": sum(t["fees"] for t in trades),
+        "total_slippage": sum(t["slippage"] for t in trades),
+        "total_funding": sum(t["funding"] for t in trades),
         "total_return_pct": total_return_pct,
         "max_drawdown": max_dd,
         "max_drawdown_pct": max_dd_pct,
@@ -257,6 +303,11 @@ def run_backtest(
         "avg_loss": avg_loss,
         "avg_rr": avg_rr,
         "total_trades": total_trades,
+        "sl_exits": sum(1 for t in trades if t["reason"] == "stop"),
+        "tp_exits": sum(1 for t in trades if t["reason"] == "take_profit"),
+        "breakeven_exits": sum(1 for t in trades if t["reason"] == "breakeven"),
+        "daily_loss_exits": sum(1 for t in trades if t["reason"] == "daily_loss_limit"),
+        "daily_loss_breaches": daily_loss_breaches,
         "h1_count": len(h1_in_range),
         "h4_count": len(h4_in_range),
         "incomplete_candles_excluded": True,
@@ -267,17 +318,8 @@ def run_backtest(
     }
 
 
-def run_walk_forward(
-    pair,
-    market_type,
-    h1_df,
-    h4_df,
-    windows,
-    **backtest_kwargs,
-):
-    """Evaluate fixed strategy parameters across chronological windows [(label, start_date, end_date), ...]
-    with zero future-data leakage (each window slices history up to its end_date only).
-    """
+def run_walk_forward(pair, market_type, h1_df, h4_df, windows, **backtest_kwargs):
+    """Evaluate strategy across chronological windows [(label, start_date, end_date), ...]."""
     results = []
     for label, start_d, end_d in windows:
         res = run_backtest(

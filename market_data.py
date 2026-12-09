@@ -270,12 +270,13 @@ def fetch_historical_candles(pair, interval="1h", days=365, use_cache=True, cach
         h1_df = fetch_historical_candles(pair, interval="1h", days=days, use_cache=use_cache, cache_dir=cache_dir)
         return resample_1h_to_4h(h1_df)
 
-    if interval != "1h":
+    if interval not in ("1h", "15m"):
         return candles(pair, interval, limit=1000)
 
+    step_ms = INTERVAL_SECONDS[interval] * 1000
     cdir = cache_dir or CACHE_DIR
     os.makedirs(cdir, exist_ok=True)
-    cache_path = os.path.join(cdir, f"{pair}_1h.csv")
+    cache_path = os.path.join(cdir, f"{pair}_{interval}.csv")
 
     end_ms = int(time.time() * 1000)
     start_ms = end_ms - int(days) * 86400 * 1000
@@ -284,21 +285,21 @@ def fetch_historical_candles(pair, interval="1h", days=365, use_cache=True, cach
     if use_cache and os.path.exists(cache_path):
         try:
             cached_df = pd.read_csv(cache_path)
-            if not cached_df.empty and float(cached_df["time"].min()) <= start_ms + 3600000:
-                if float(cached_df["time"].max()) >= end_ms - 7200000:
+            if not cached_df.empty and float(cached_df["time"].min()) <= start_ms + step_ms:
+                if float(cached_df["time"].max()) >= end_ms - 2 * step_ms:
                     cached_df["dt"] = pd.to_datetime(cached_df["time"].apply(_to_seconds), unit="s", utc=True)
                     return cached_df[cached_df["time"] >= start_ms].sort_values("time").reset_index(drop=True)
         except Exception:
             cached_df = None
 
     chunks = []
-    chunk_ms = 999 * 3600 * 1000
+    chunk_ms = 999 * step_ms
     cur_end = end_ms
     while cur_end > start_ms:
         cur_start = max(start_ms, cur_end - chunk_ms)
         r = requests.get(
             URL,
-            params={"pair": pair, "interval": "1h", "limit": 1000, "startTime": cur_start, "endTime": cur_end},
+            params={"pair": pair, "interval": interval, "limit": 1000, "startTime": cur_start, "endTime": cur_end},
             timeout=20,
         )
         r.raise_for_status()

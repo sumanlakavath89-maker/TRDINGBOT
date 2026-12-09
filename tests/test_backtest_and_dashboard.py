@@ -18,6 +18,7 @@ def temp_db(tmp_path, monkeypatch):
     test_db = str(tmp_path / "test_bot.db")
     monkeypatch.setattr(db, "DB", test_db)
     db.init()
+    db.set_setting("fee_pct", 0.059)
     return test_db
 
 
@@ -72,7 +73,7 @@ def test_backtest_no_lookahead_bias_and_missing_data_handling(monkeypatch):
         "candles",
         lambda pair, interval, limit=300: df1.copy() if interval == "1h" else df4.copy(),
     )
-    res1 = backtester.run_backtest("B-BTC_USDT", "futures", start_d, end_d, initial_capital=10000.0)
+    res1 = backtester.run_backtest("B-BTC_USDT", "futures", start_d, end_d, initial_capital=10000.0, fee_pct=0.059)
     assert res1["ok"] is True
 
     # Ensure no trade opened before 210 completed 4H bars (h4_open + 10800 <= opened_at)
@@ -91,7 +92,7 @@ def test_backtest_no_lookahead_bias_and_missing_data_handling(monkeypatch):
         "candles",
         lambda pair, interval, limit=300: df1_mut.copy() if interval == "1h" else df4.copy(),
     )
-    res2 = backtester.run_backtest("B-BTC_USDT", "futures", start_d, end_d, initial_capital=10000.0)
+    res2 = backtester.run_backtest("B-BTC_USDT", "futures", start_d, end_d, initial_capital=10000.0, fee_pct=0.059)
     assert res2["ok"] is True
 
     if len(res1["equity_curve"]) > 35 and len(res2["equity_curve"]) > 35:
@@ -104,7 +105,7 @@ def test_backtest_no_lookahead_bias_and_missing_data_handling(monkeypatch):
         raise RuntimeError("CoinDCX timeout")
 
     monkeypatch.setattr(market_data, "candles", fail_candles)
-    res_err = backtester.run_backtest("B-BTC_USDT", "futures", start_d, end_d)
+    res_err = backtester.run_backtest("B-BTC_USDT", "futures", start_d, end_d, fee_pct=0.059)
     assert res_err["ok"] is False
     assert "Failed to fetch genuine CoinDCX historical candles" in res_err["error"]
 

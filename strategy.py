@@ -59,3 +59,26 @@ def evaluate(h4, h1, adx_min=20, vol_mult=1.2):
         if pullback or breakdown:
             return "SHORT", a14, "breakdown+volume" if breakdown else "pullback to EMA20"
     return "NO_TRADE", a14, "no confirmed pullback/breakout"
+
+
+def swing_stop_and_tp(h1, side, entry, atr_val, lookback=20, rr=2.0, buffer_atr_mult=0.2):
+    """Compute swing-based initial SL (below swing low / above swing high) and fixed 1:2 TP."""
+    entry = float(entry)
+    a = float(atr_val) if (atr_val is not None and atr_val == atr_val and atr_val > 0) else entry * 0.005
+    buf = max(a * float(buffer_atr_mult), entry * 0.0005)
+    window = h1.iloc[-int(lookback):]
+    if side == "LONG":
+        swing_low = float(window["low"].min())
+        stop = swing_low - buf
+        if stop >= entry:
+            stop = entry - max(a, entry * 0.002)
+        risk_dist = entry - stop
+        tp = entry + float(rr) * risk_dist
+    else:
+        swing_high = float(window["high"].max())
+        stop = swing_high + buf
+        if stop <= entry:
+            stop = entry + max(a, entry * 0.002)
+        risk_dist = stop - entry
+        tp = entry - float(rr) * risk_dist
+    return stop, tp, risk_dist

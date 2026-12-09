@@ -3,6 +3,16 @@ import time
 import math
 import pandas as pd
 import db
+import cost_model
+
+
+def _require_fee_pct(s):
+    val = s.get("fee_pct")
+    if val in ("", None):
+        raise cost_model.FeeDataUnavailableError(
+            "Exact CoinDCX fee_pct is unavailable; configure verified account fee rates or provide execution-fill fees."
+        )
+    return float(val)
 
 
 def _safe_float(val, default=0.0):
@@ -47,7 +57,7 @@ def estimate_liquidation_price(entry, side, leverage, market_type, maint_margin_
     return None
 
 
-def open_paper_trade(s, pair, market_type, side, entry, stop, qty, signal_note):
+def open_paper_trade(s, pair, market_type, side, entry, stop, qty, signal_note, take_profit=None):
     """Execute a paper-only entry and persist full accounting fields."""
     mtype = str(market_type).lower()
     if mtype == "spot" and side == "SHORT":
@@ -55,19 +65,20 @@ def open_paper_trade(s, pair, market_type, side, entry, stop, qty, signal_note):
     lev = 1.0 if mtype == "spot" else max(1.0, _safe_float(s.get("max_leverage", 1.0), 1.0))
     notional = float(entry) * float(qty)
     margin_used = notional / lev if mtype == "futures" else notional
-    e_fee = calc_fee(entry, qty, s.get("fee_pct", 0.05))
+    e_fee = calc_fee(entry, qty, _require_fee_pct(s))
     e_slip = calc_slippage(entry, qty, s.get("slippage_pct", 0.0))
     now_ts = time.time()
 
     with db.conn() as c:
         cur = c.execute(
             """INSERT INTO trades(
-                opened_at, market, market_type, side, entry, stop, initial_stop,
+                opened_at, market, market_type, side, entry, stop, initial_stop, take_profit,
                 qty, fees, entry_fee, exit_fee, slippage, funding, leverage,
                 margin_used, status, reason, signal_note
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,0.0,?,0.0,?,?,'OPEN',?,?)""",
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,0.0,?,0.0,?,?,'OPEN',?,?)""",
             (
                 now_ts, pair, mtype, side, float(entry), float(stop), float(stop),
+                float(take_profit) if take_profit is not None else None,
                 float(qty), e_fee, e_fee, e_slip, lev, margin_used, signal_note, signal_note,
             ),
         )
@@ -92,7 +103,7 @@ def close_paper_trade(s, trade, exit_price, reason):
     e_fee = _safe_float(trade.get("entry_fee"))
     if e_fee == 0.0 and _safe_float(trade.get("fees")) > 0:
         e_fee = _safe_float(trade.get("fees"))
-    x_fee = calc_fee(exit_p, qty, s.get("fee_pct", 0.05))
+    x_fee = calc_fee(exit_p, qty, _require_fee_pct(s))
     total_fees = e_fee + x_fee
 
     e_slip = _safe_float(trade.get("slippage"))
@@ -168,7 +179,24 @@ def enrich_open_position(trade, cur_price, s, now_ts=None):
 
     pos_val = float(cur_price) * qty
     gross_unrl = (float(cur_price) - entry) * qty * d
-    est_exit_fee = calc_fee(cur_price, qty, s.get("fee_pct", 0.05))
+    raw_fee = s.get("fee_pct")
+    if raw_fee in ("", None):
+        return {
+            **trade,
+            "initial_stop": init_stop,
+            "current_price": float(cur_price),
+            "position_value": pos_val,
+            "unrealized_gross": gross_unrl,
+            "est_exit_fee": None,
+            "est_exit_slip": None,
+            "unrealized_net": None,
+            "margin_used": margin,
+            "leverage": lev,
+            "funding_accrued": funding,
+            "current_risk": current_risk,
+            "liquidation_price": liq_price,
+        }
+    est_exit_fee = calc_fee(cur_price, qty, float(raw_fee))
     est_exit_slip = calc_slippage(cur_price, qty, s.get("slippage_pct", 0.0))
     net_unrl = gross_unrl - e_fee - e_slip - est_exit_fee - est_exit_slip - funding
 

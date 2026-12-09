@@ -69,6 +69,7 @@ def test_no_same_bar_reentry_and_gap_through_stop_fill(monkeypatch):
         start_date=h1_df["dt"].iloc[860].strftime("%Y-%m-%d"),
         end_date=h1_df["dt"].iloc[862].strftime("%Y-%m-%d"),
         initial_capital=5000.0,
+        fee_pct=0.059,
         h1_df=h1_df,
         h4_df=h4_df,
     )

@@ -626,7 +626,11 @@ def render_backtesting(s):
         bt_cap = c5.number_input("Initial Capital (USDT)", 100.0, 10_000_000.0, float(s["capital"]), step=500.0)
         bt_risk = c6.number_input("Risk per Trade (%)", 0.05, 10.0, float(s["risk_pct"]), step=0.1)
         bt_lev = c7.number_input("Leverage (Futures)", 1.0, 50.0, float(s["max_leverage"]), step=0.5)
-        bt_fee = c8.number_input("Fee per Side (%)", 0.0, 5.0, float(s["fee_pct"]), step=0.01)
+        raw_bt_fee = s.get("fee_pct", "")
+        bt_fee_default = float(raw_bt_fee) if raw_bt_fee not in ("", None) else 0.0
+        bt_fee = c8.number_input("Verified Fee per Side (%)", 0.0, 5.0, bt_fee_default, step=0.001, format="%.4f")
+        if raw_bt_fee in ("", None):
+            st.warning("Account-specific CoinDCX fee rate is not configured; enter verified fee rate or backtest cost data will be marked incomplete.")
 
         c9, c10, c11, c12 = st.columns(4)
         bt_slip = c9.number_input("Slippage per Side (%)", 0.0, 5.0, float(s.get("slippage_pct", 0.05)), step=0.01)
@@ -747,7 +751,9 @@ def render_settings(s):
         c5, c6, c7, c8 = st.columns(4)
         risk_pct = c5.number_input("Risk per Trade (%)", 0.05, 10.0, float(s["risk_pct"]), step=0.1)
         daily_loss = c6.number_input("Daily Loss Limit (%)", 0.1, 50.0, float(s["daily_loss_pct"]), step=0.5)
-        fee_pct = c7.number_input("Fee per Side (%)", 0.0, 5.0, float(s["fee_pct"]), step=0.01)
+        raw_set_fee = s.get("fee_pct", "")
+        set_fee_default = float(raw_set_fee) if raw_set_fee not in ("", None) else 0.0
+        fee_pct = c7.number_input("Verified Fee per Side (%)", 0.0, 5.0, set_fee_default, step=0.001, format="%.4f")
         slip_pct = c8.number_input("Slippage Assumption (%)", 0.0, 5.0, float(s.get("slippage_pct", 0.05)), step=0.01)
 
         c9, c10, c11, c12 = st.columns(4)

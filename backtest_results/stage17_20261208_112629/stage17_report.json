@@ -1,0 +1,390 @@
+{
+  "run_id": "stage17_20261208_112629",
+  "data_coverage": {
+    "ok": true,
+    "interval": "1h",
+    "total_rows": 8771,
+    "expected_bars": 8771,
+    "completeness_pct": 100.0,
+    "start_utc": "2025-12-07 18:00:00+00:00",
+    "end_utc": "2026-12-08 04:00:00+00:00",
+    "monotonic_increasing": true,
+    "duplicate_timestamps": 0,
+    "gap_count": 0,
+    "missing_bars": 0,
+    "invalid_ohlc": 0
+  },
+  "active_window": "2026-01-11 -> 2026-12-08",
+  "regime_methodology": "4H completed candles only (h4_open + 14400 <= opened_at): BULL=(close>EMA50>EMA200), BEAR=(close<EMA50<EMA200), SIDEWAYS=otherwise.",
+  "directional": {
+    "ALL": {
+      "trades": 57,
+      "win_rate": 38.6,
+      "gross_pnl": 228.11,
+      "net_pnl": 110.91,
+      "expectancy": 1.95,
+      "profit_factor": 1.127,
+      "max_dd_usd": 294.61,
+      "max_dd_pct": 5.72,
+      "max_consec_wins": 4,
+      "max_consec_losses": 8,
+      "avg_hold_hrs": 116.88,
+      "fees": 39.18,
+      "slippage": 39.18,
+      "funding": 38.83
+    },
+    "LONG": {
+      "trades": 28,
+      "win_rate": 32.14,
+      "gross_pnl": -25.7,
+      "net_pnl": -90.52,
+      "expectancy": -3.23,
+      "profit_factor": 0.813,
+      "max_dd_usd": 212.56,
+      "max_dd_pct": 4.22,
+      "max_consec_wins": 2,
+      "max_consec_losses": 7,
+      "avg_hold_hrs": 104.29,
+      "fees": 22.76,
+      "slippage": 22.76,
+      "funding": 19.29
+    },
+    "SHORT": {
+      "trades": 29,
+      "win_rate": 44.83,
+      "gross_pnl": 253.81,
+      "net_pnl": 201.43,
+      "expectancy": 6.95,
+      "profit_factor": 1.515,
+      "max_dd_usd": 177.9,
+      "max_dd_pct": 3.43,
+      "max_consec_wins": 4,
+      "max_consec_losses": 7,
+      "avg_hold_hrs": 129.03,
+      "fees": 16.42,
+      "slippage": 16.42,
+      "funding": 19.54
+    }
+  },
+  "regimes": {
+    "BULL": {
+      "ALL": {
+        "trades": 20,
+        "win_rate": 30.0,
+        "gross_pnl": -49.18,
+        "net_pnl": -99.68,
+        "expectancy": -4.98,
+        "profit_factor": 0.722,
+        "max_dd_usd": 182.32,
+        "max_dd_pct": 3.63,
+        "max_consec_wins": 2,
+        "max_consec_losses": 6,
+        "avg_hold_hrs": 123.35,
+        "fees": 17.39,
+        "slippage": 17.39,
+        "funding": 15.72
+      },
+      "LONG": {
+        "trades": 20,
+        "win_rate": 30.0,
+        "gross_pnl": -49.18,
+        "net_pnl": -99.68,
+        "expectancy": -4.98,
+        "profit_factor": 0.722,
+        "max_dd_usd": 182.32,
+        "max_dd_pct": 3.63,
+        "max_consec_wins": 2,
+        "max_consec_losses": 6,
+        "avg_hold_hrs": 123.35,
+        "fees": 17.39,
+        "slippage": 17.39,
+        "funding": 15.72
+      },
+      "SHORT": {
+        "trades": 0
+      }
+    },
+    "BEAR": {
+      "ALL": {
+        "trades": 24,
+        "win_rate": 45.83,
+        "gross_pnl": 231.15,
+        "net_pnl": 188.93,
+        "expectancy": 7.87,
+        "profit_factor": 1.601,
+        "max_dd_usd": 152.94,
+        "max_dd_pct": 2.97,
+        "max_consec_wins": 4,
+        "max_consec_losses": 6,
+        "avg_hold_hrs": 137.29,
+        "fees": 13.16,
+        "slippage": 13.16,
+        "funding": 15.9
+      },
+      "LONG": {
+        "trades": 0
+      },
+      "SHORT": {
+        "trades": 24,
+        "win_rate": 45.83,
+        "gross_pnl": 231.15,
+        "net_pnl": 188.93,
+        "expectancy": 7.87,
+        "profit_factor": 1.601,
+        "max_dd_usd": 152.94,
+        "max_dd_pct": 2.97,
+        "max_consec_wins": 4,
+        "max_consec_losses": 6,
+        "avg_hold_hrs": 137.29,
+        "fees": 13.16,
+        "slippage": 13.16,
+        "funding": 15.9
+      }
+    },
+    "SIDEWAYS": {
+      "ALL": {
+        "trades": 13,
+        "win_rate": 38.46,
+        "gross_pnl": 46.13,
+        "net_pnl": 21.66,
+        "expectancy": 1.67,
+        "profit_factor": 1.107,
+        "max_dd_usd": 102.29,
+        "max_dd_pct": 2.01,
+        "max_consec_wins": 2,
+        "max_consec_losses": 4,
+        "avg_hold_hrs": 69.23,
+        "fees": 8.63,
+        "slippage": 8.63,
+        "funding": 7.22
+      },
+      "LONG": {
+        "trades": 8,
+        "win_rate": 37.5,
+        "gross_pnl": 23.48,
+        "net_pnl": 9.16,
+        "expectancy": 1.15,
+        "profit_factor": 1.072,
+        "max_dd_usd": 80.79,
+        "max_dd_pct": 1.6,
+        "max_consec_wins": 1,
+        "max_consec_losses": 3,
+        "avg_hold_hrs": 56.62,
+        "fees": 5.37,
+        "slippage": 5.37,
+        "funding": 3.57
+      },
+      "SHORT": {
+        "trades": 5,
+        "win_rate": 40.0,
+        "gross_pnl": 22.65,
+        "net_pnl": 12.5,
+        "expectancy": 2.5,
+        "profit_factor": 1.163,
+        "max_dd_usd": 51.55,
+        "max_dd_pct": 1.02,
+        "max_consec_wins": 1,
+        "max_consec_losses": 2,
+        "avg_hold_hrs": 89.4,
+        "fees": 3.26,
+        "slippage": 3.26,
+        "funding": 3.64
+      }
+    }
+  },
+  "splits": [
+    {
+      "period": "TRAIN (50%)",
+      "start": "2026-01-11",
+      "end": "2026-06-26",
+      "trades": 36,
+      "win_rate": 36.11,
+      "net_pnl": -28.45,
+      "return_pct": -0.57,
+      "profit_factor": 0.952,
+      "expectancy": -0.79,
+      "max_dd_pct": 5.86
+    },
+    {
+      "period": "VALIDATION (25%)",
+      "start": "2026-06-27",
+      "end": "2026-09-16",
+      "trades": 13,
+      "win_rate": 38.46,
+      "net_pnl": 23.11,
+      "return_pct": 0.46,
+      "profit_factor": 1.119,
+      "expectancy": 1.78,
+      "max_dd_pct": 2.04
+    },
+    {
+      "period": "TEST_OOS (25%)",
+      "start": "2026-09-17",
+      "end": "2026-12-08",
+      "trades": 14,
+      "win_rate": 50.0,
+      "net_pnl": 149.59,
+      "return_pct": 2.99,
+      "profit_factor": 1.934,
+      "expectancy": 10.68,
+      "max_dd_pct": 2.21
+    }
+  ],
+  "walk_forward": {
+    "total_windows": 12,
+    "positive_windows": 6,
+    "sum_net_pnl": 152.74,
+    "windows": [
+      {
+        "window": "WF_1",
+        "start": "2026-01-11",
+        "end": "2026-02-09",
+        "trades": 9,
+        "net_pnl": 136.81
+      },
+      {
+        "window": "WF_2",
+        "start": "2026-02-10",
+        "end": "2026-03-11",
+        "trades": 3,
+        "net_pnl": -77.27
+      },
+      {
+        "window": "WF_3",
+        "start": "2026-03-12",
+        "end": "2026-04-10",
+        "trades": 9,
+        "net_pnl": -105.73
+      },
+      {
+        "window": "WF_4",
+        "start": "2026-04-11",
+        "end": "2026-05-10",
+        "trades": 9,
+        "net_pnl": -67.56
+      },
+      {
+        "window": "WF_5",
+        "start": "2026-05-11",
+        "end": "2026-06-09",
+        "trades": 8,
+        "net_pnl": 111.17
+      },
+      {
+        "window": "WF_6",
+        "start": "2026-06-10",
+        "end": "2026-07-09",
+        "trades": 6,
+        "net_pnl": -135.29
+      },
+      {
+        "window": "WF_7",
+        "start": "2026-07-10",
+        "end": "2026-08-08",
+        "trades": 10,
+        "net_pnl": 42.78
+      },
+      {
+        "window": "WF_8",
+        "start": "2026-08-09",
+        "end": "2026-09-07",
+        "trades": 6,
+        "net_pnl": 59.39
+      },
+      {
+        "window": "WF_9",
+        "start": "2026-09-08",
+        "end": "2026-10-07",
+        "trades": 8,
+        "net_pnl": -44.38
+      },
+      {
+        "window": "WF_10",
+        "start": "2026-10-08",
+        "end": "2026-11-06",
+        "trades": 2,
+        "net_pnl": 64.98
+      },
+      {
+        "window": "WF_11",
+        "start": "2026-11-07",
+        "end": "2026-12-06",
+        "trades": 5,
+        "net_pnl": 167.85
+      },
+      {
+        "window": "WF_12",
+        "start": "2026-12-07",
+        "end": "2026-12-08",
+        "trades": 0,
+        "net_pnl": 0.0
+      }
+    ]
+  },
+  "stress_tests_hypothetical": [
+    {
+      "scenario": "Stage 5 Baseline (0.05% fee/slip, +0.01%/8h fund)",
+      "trades": 57,
+      "net_pnl": 110.91,
+      "return_pct": 2.22,
+      "profit_factor": 1.127,
+      "max_dd_pct": 6.38,
+      "fees": 39.18,
+      "slippage": 39.18,
+      "funding": 38.83
+    },
+    {
+      "scenario": "1.5x Tx Costs (0.075% fee/slip, +0.01%/8h fund)",
+      "trades": 57,
+      "net_pnl": 71.14,
+      "return_pct": 1.42,
+      "profit_factor": 1.082,
+      "max_dd_pct": 6.73,
+      "fees": 56.56,
+      "slippage": 56.56,
+      "funding": 37.76
+    },
+    {
+      "scenario": "2.0x Tx Costs (0.10% fee/slip, +0.01%/8h fund)",
+      "trades": 57,
+      "net_pnl": 34.07,
+      "return_pct": 0.68,
+      "profit_factor": 1.039,
+      "max_dd_pct": 7.05,
+      "fees": 72.72,
+      "slippage": 72.72,
+      "funding": 36.77
+    },
+    {
+      "scenario": "Hypothetical 2x Adverse Funding (0.05% fee/slip, +0.02%/8h)",
+      "trades": 57,
+      "net_pnl": 71.16,
+      "return_pct": 1.42,
+      "profit_factor": 1.08,
+      "max_dd_pct": 6.81,
+      "fees": 39.05,
+      "slippage": 39.05,
+      "funding": 77.38
+    },
+    {
+      "scenario": "Hypothetical 3x Adverse Funding (0.05% fee/slip, +0.03%/8h)",
+      "trades": 57,
+      "net_pnl": 31.71,
+      "return_pct": 0.63,
+      "profit_factor": 1.035,
+      "max_dd_pct": 7.25,
+      "fees": 38.93,
+      "slippage": 38.93,
+      "funding": 115.64
+    }
+  ],
+  "actual_exchange_eth_futures_inr_separate": {
+    "order_tx_count": 31,
+    "funding_tx_count": 4,
+    "fees_inr": 119.332329,
+    "gross_pnl_inr": -16.25008,
+    "funding_inr": 0.009328,
+    "net_pnl_excl_tds_inr": -135.573081,
+    "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+  }
+}

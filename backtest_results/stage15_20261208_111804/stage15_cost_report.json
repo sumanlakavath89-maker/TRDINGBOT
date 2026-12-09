@@ -1,0 +1,263 @@
+{
+  "run_id": "stage15_20261208_111804",
+  "fiscal_years": {
+    "FY 2025-26 (1-Apr-2025 to 31-Mar-2026)": {
+      "by_market_type": {
+        "futures": {
+          "records": 163,
+          "fees_inr": 877.660367,
+          "funding_inr": -4.580732,
+          "gross_pnl_inr": -308.633064,
+          "tds_inr_separate": 0.0,
+          "has_notional_and_qty": false,
+          "has_maker_taker": false
+        },
+        "global_futures": {
+          "records": 4,
+          "fees_inr": 21.924288,
+          "funding_inr": 0.0,
+          "gross_pnl_inr": 28.8,
+          "tds_inr_separate": 0.0,
+          "has_notional_and_qty": false,
+          "has_maker_taker": false
+        },
+        "options": {
+          "records": 1,
+          "fees_inr": 0.0,
+          "funding_inr": 0.0,
+          "gross_pnl_inr": -9.6,
+          "tds_inr_separate": 0.0,
+          "has_notional_and_qty": true,
+          "has_maker_taker": false
+        },
+        "spot": {
+          "records": 8,
+          "fees_inr": 41.866022,
+          "funding_inr": 0.0,
+          "gross_pnl_inr": 0.0,
+          "tds_inr_separate": 3.553469,
+          "has_notional_and_qty": true,
+          "has_maker_taker": false
+        },
+        "spot_instant": {
+          "records": 5,
+          "fees_inr": 37.16385,
+          "funding_inr": 0.0,
+          "gross_pnl_inr": 0.0,
+          "tds_inr_separate": 62.617938,
+          "has_notional_and_qty": true,
+          "has_maker_taker": false
+        }
+      },
+      "futures_by_asset": {
+        "B-AXS_USDT": {
+          "order_tx_count": 2,
+          "funding_tx_count": 0,
+          "fees_inr": 1.187102,
+          "gross_pnl_inr": -3.43,
+          "funding_inr": 0.0,
+          "net_pnl_excl_tds_inr": -4.617102,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        },
+        "B-BTC_USDT": {
+          "order_tx_count": 86,
+          "funding_tx_count": 3,
+          "fees_inr": 714.962101,
+          "gross_pnl_inr": 470.1374,
+          "funding_inr": 0.00084,
+          "net_pnl_excl_tds_inr": -244.823862,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        },
+        "B-ETH_USDT": {
+          "order_tx_count": 31,
+          "funding_tx_count": 4,
+          "fees_inr": 119.332329,
+          "gross_pnl_inr": -16.25008,
+          "funding_inr": 0.009328,
+          "net_pnl_excl_tds_inr": -135.573081,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        },
+        "B-MEGA_USDT": {
+          "order_tx_count": 9,
+          "funding_tx_count": 11,
+          "fees_inr": 21.858785,
+          "gross_pnl_inr": -640.096104,
+          "funding_inr": -3.41167,
+          "net_pnl_excl_tds_inr": -665.366559,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        },
+        "B-SOL_USDT": {
+          "order_tx_count": 4,
+          "funding_tx_count": 1,
+          "fees_inr": 13.928234,
+          "gross_pnl_inr": -87.2298,
+          "funding_inr": -0.445725,
+          "net_pnl_excl_tds_inr": -101.603759,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        },
+        "B-XMR_USDT": {
+          "order_tx_count": 10,
+          "funding_tx_count": 2,
+          "fees_inr": 6.391815,
+          "gross_pnl_inr": -31.76448,
+          "funding_inr": -0.733504,
+          "net_pnl_excl_tds_inr": -38.889799,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        }
+      },
+      "spot_effective_rates": [
+        {
+          "market_type": "spot_instant",
+          "pair": "USDT",
+          "side": "SELL",
+          "notional_inr": 2846.6538,
+          "fee_inr": 16.795258,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 28.298586
+        },
+        {
+          "market_type": "spot_instant",
+          "pair": "USDT",
+          "side": "SELL",
+          "notional_inr": 2962.3879,
+          "fee_inr": 17.478089,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 29.449098
+        },
+        {
+          "market_type": "spot_instant",
+          "pair": "ETH",
+          "side": "SELL",
+          "notional_inr": 136.4,
+          "fee_inr": 0.80476,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 1.355952
+        },
+        {
+          "market_type": "spot_instant",
+          "pair": "SOL",
+          "side": "SELL",
+          "notional_inr": 249.4884,
+          "fee_inr": 1.471982,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 2.480164
+        },
+        {
+          "market_type": "spot_instant",
+          "pair": "SOL",
+          "side": "SELL",
+          "notional_inr": 104.0275,
+          "fee_inr": 0.613762,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 1.034138
+        },
+        {
+          "market_type": "spot",
+          "pair": "USDTINR",
+          "side": "BUY",
+          "notional_inr": 1830.2935,
+          "fee_inr": 10.798732,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        },
+        {
+          "market_type": "spot",
+          "pair": "USDTINR",
+          "side": "BUY",
+          "notional_inr": 1066.114,
+          "fee_inr": 6.290073,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        },
+        {
+          "market_type": "spot",
+          "pair": "USDTINR",
+          "side": "BUY",
+          "notional_inr": 1224.02,
+          "fee_inr": 7.221718,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        },
+        {
+          "market_type": "spot",
+          "pair": "USDTINR",
+          "side": "BUY",
+          "notional_inr": 1777.3572,
+          "fee_inr": 10.486407,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        },
+        {
+          "market_type": "spot",
+          "pair": "ETHINR",
+          "side": "BUY",
+          "notional_inr": 139.8113,
+          "fee_inr": 0.824887,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        },
+        {
+          "market_type": "spot",
+          "pair": "SOLINR",
+          "side": "BUY",
+          "notional_inr": 349.38,
+          "fee_inr": 2.061342,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        },
+        {
+          "market_type": "spot",
+          "pair": "SOLINR",
+          "side": "SELL",
+          "notional_inr": 357.4559,
+          "fee_inr": 2.10899,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 3.553469
+        },
+        {
+          "market_type": "spot",
+          "pair": "SOLINR",
+          "side": "BUY",
+          "notional_inr": 351.504,
+          "fee_inr": 2.073874,
+          "effective_fee_pct": 0.59,
+          "tds_inr_separate": 0.0
+        }
+      ]
+    },
+    "FY 2026-27 (1-Apr-2026 to 31-Dec-2026)": {
+      "by_market_type": {
+        "futures": {
+          "records": 8,
+          "fees_inr": 113.310579,
+          "funding_inr": 0.0,
+          "gross_pnl_inr": -104.3486,
+          "tds_inr_separate": 0.0,
+          "has_notional_and_qty": false,
+          "has_maker_taker": false
+        },
+        "options": {
+          "records": 2,
+          "fees_inr": 0.0,
+          "funding_inr": 0.0,
+          "gross_pnl_inr": 0.001,
+          "tds_inr_separate": 0.0,
+          "has_notional_and_qty": false,
+          "has_maker_taker": false
+        }
+      },
+      "futures_by_asset": {
+        "B-BTC_USDT": {
+          "order_tx_count": 8,
+          "funding_tx_count": 0,
+          "fees_inr": 113.310579,
+          "gross_pnl_inr": -104.3486,
+          "funding_inr": 0.0,
+          "net_pnl_excl_tds_inr": -217.659179,
+          "completeness": "INCOMPLETE_FOR_RATE_PCT (missing qty, fill_price, notional, maker/taker)"
+        }
+      },
+      "spot_effective_rates": []
+    }
+  }
+}

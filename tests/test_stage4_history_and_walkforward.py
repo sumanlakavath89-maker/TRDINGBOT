@@ -98,6 +98,7 @@ def test_walk_forward_chronological_windows():
         h4_df,
         [("W1", w1_start, w1_end), ("W2", w2_start, w2_end)],
         initial_capital=5000.0,
+        fee_pct=0.059,
     )
     assert len(wf) == 2
     assert wf[0]["ok"] is True

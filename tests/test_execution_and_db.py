@@ -17,6 +17,7 @@ def temp_db(tmp_path, monkeypatch):
     test_db = str(tmp_path / "test_bot.db")
     monkeypatch.setattr(db, "DB", test_db)
     db.init()
+    db.set_setting("fee_pct", 0.059)
     return test_db
 
 
@@ -26,44 +27,41 @@ def _make_1h_df(rows):
     return df
 
 
-def test_stop_loss_gap_and_trailing_stop_progression(temp_db, monkeypatch):
-    """Verify stop-loss triggers on gap-through and trailing stop only ratchets favorably."""
+def test_stop_loss_gap_and_breakeven_progression(temp_db, monkeypatch):
+    """Verify +1.8R breakeven move, 1:2 TP, and gap-through stop fill at bar.open."""
     s = db.get_settings()
-    s["atr_trail_mult"] = 2.0
 
-    # Open LONG at 100.0, stop=95.0
-    tid = accounting.open_paper_trade(s, "B-BTC_USDT", "futures", "LONG", 100.0, 95.0, 1.0, "test")
+    # Open LONG at 100.0, stop=95.0 (R=5.0), TP=110.0 (+2R), +1.8R=109.0
+    tid = accounting.open_paper_trade(s, "B-BTC_USDT", "futures", "LONG", 100.0, 95.0, 1.0, "test", take_profit=110.0)
 
-    # Build 20 closed bars with ~2.0 ATR, then a forming bar that rallies to 110 (low=99)
     base_ts = 1700000000.0
     bars = [
         {"time": base_ts + i * 3600, "open": 100.0, "high": 101.0, "low": 99.0, "close": 100.0, "volume": 100.0}
         for i in range(20)
     ]
-    bars.append({"time": base_ts + 20 * 3600, "open": 100.0, "high": 110.0, "low": 99.0, "close": 109.0, "volume": 150.0})
+    # Rally hits +1.8R (109.5) without hitting TP (110.0) -> SL moves to breakeven (100.0)
+    bars.append({"time": base_ts + 20 * 3600, "open": 100.0, "high": 109.5, "low": 99.0, "close": 108.0, "volume": 150.0})
     monkeypatch.setattr(bot, "candles", lambda pair, interval, limit=300: _make_1h_df(bars))
 
     bot.manage(s)
     t_after_rally = db.get_trade_by_id(tid)
     assert t_after_rally["status"] == "OPEN"
-    # Trail stop should have moved up above 95.0 (approx 110 - 2*2 = 106)
-    assert t_after_rally["stop"] > 95.0
-    ratcheted_stop = t_after_rally["stop"]
+    assert t_after_rally["stop"] == pytest.approx(100.0)
 
-    # Adverse bar that does NOT hit stop should NOT lower the trailing stop
-    bars[-1] = {"time": base_ts + 20 * 3600, "open": 109.0, "high": 109.0, "low": ratcheted_stop + 0.5, "close": 107.0, "volume": 120.0}
+    # Adverse bar that does NOT hit breakeven keeps position open at stop=100.0
+    bars[-1] = {"time": base_ts + 20 * 3600, "open": 108.0, "high": 108.0, "low": 100.5, "close": 102.0, "volume": 120.0}
     bot.manage(s)
     t_after_dip = db.get_trade_by_id(tid)
     assert t_after_dip["status"] == "OPEN"
-    assert t_after_dip["stop"] == ratcheted_stop
+    assert t_after_dip["stop"] == pytest.approx(100.0)
 
-    # Gap down / adverse spike below stop closes trade at stop
+    # Gap down below breakeven stop closes at bar.open (90.0) with reason='breakeven'
     bars[-1] = {"time": base_ts + 20 * 3600, "open": 90.0, "high": 91.0, "low": 88.0, "close": 89.0, "volume": 200.0}
     bot.manage(s)
     t_closed = db.get_trade_by_id(tid)
     assert t_closed["status"] == "CLOSED"
-    assert t_closed["exit"] == pytest.approx(ratcheted_stop)
-    assert t_closed["reason"] == "stop"
+    assert t_closed["exit"] == pytest.approx(90.0)
+    assert t_closed["reason"] == "breakeven"
 
 
 def test_liquidation_estimates_and_funding_intervals(temp_db):
