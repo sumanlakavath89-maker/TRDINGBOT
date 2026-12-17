@@ -1,10 +1,15 @@
 """Paper-trading bot. Reads settings from the DB every loop; trades only while 'running' is on."""
 import time
+from dotenv import load_dotenv
+
+load_dotenv(override=False)
+
 import db
 import strategy
 import risk
 import market_data
 import accounting
+import trading_config as tc
 
 URL = market_data.URL
 
@@ -21,8 +26,10 @@ def close_trade(s, t, exit_price, reason):
     return accounting.close_paper_trade(s, t, exit_price, reason)
 
 
-def manage(s):
-    """SL + fixed 1:2 TP + breakeven move at +1.8R, evaluated on each trade's pair."""
+def manage(s, breakeven_enabled=None):
+    """SL + TP management; breakeven move at +1.8R only when breakeven_enabled is True."""
+    if breakeven_enabled is None:
+        breakeven_enabled = bool(s.get("breakeven_enabled", True))
     cache = {}
     for t in open_trades():
         h1 = cache.setdefault(t["market"], candles(t["market"], "1h"))
@@ -41,7 +48,7 @@ def manage(s):
             if tp is not None and cur.high >= float(tp):
                 close_trade(s, t, float(tp), "take_profit")
                 continue
-            if r_dist > 0 and cur.high >= entry + 1.8 * r_dist and stop < entry:
+            if breakeven_enabled and r_dist > 0 and cur.high >= entry + 1.8 * r_dist and stop < entry:
                 with db.conn() as c:
                     c.execute("UPDATE trades SET stop=? WHERE id=?", (entry, t["id"]))
         else:
@@ -52,7 +59,7 @@ def manage(s):
             if tp is not None and cur.low <= float(tp):
                 close_trade(s, t, float(tp), "take_profit")
                 continue
-            if r_dist > 0 and cur.low <= entry - 1.8 * r_dist and stop > entry:
+            if breakeven_enabled and r_dist > 0 and cur.low <= entry - 1.8 * r_dist and stop > entry:
                 with db.conn() as c:
                     c.execute("UPDATE trades SET stop=? WHERE id=?", (entry, t["id"]))
 
@@ -84,16 +91,16 @@ def log_signal(pair, sig, note, diag=None, market_type=None, status="LOGGED"):
 
 
 def step(last_candle):
+    assert tc.PAPER_ONLY is True and tc.LIVE_EXECUTION_ENABLED is False
     db.set_state("bot_heartbeat_ts", str(time.time()))
     s = db.get_settings()
+    cfg = tc.get_trading_config()
     pair = s["pair"]
     if not s["running"]:
-        for t in open_trades():
-            price = candles(t["market"], "1h").close.iloc[-1]
-            close_trade(s, t, price, "manual stop")
+        # Stopped: prevent new entries and safely preserve existing paper positions
         return
 
-    manage(s)
+    manage(s, breakeven_enabled=cfg["breakeven_enabled"])
     h1, h4 = candles(pair, "1h"), candles(pair, "4h")
 
     # Enforce daily loss limit emergency policy (flatten open positions, halt entries until next UTC day)
@@ -108,14 +115,18 @@ def step(last_candle):
         return
 
     cid = h1.time.iloc[-2]
-    if last_candle.get(pair) == cid:
+    state_cid_key = f"last_candle_id_{pair}"
+    persisted_cid = db.get_state().get(state_cid_key)
+    if last_candle.get(pair) == cid or (persisted_cid is not None and persisted_cid == str(cid)):
+        last_candle[pair] = cid
         return
     last_candle[pair] = cid
+    db.set_state(state_cid_key, str(cid))
     db.set_state("last_processed_candle_ts", str(time.time()))
 
     h1_closed = h1.iloc[:-1]
     h4_closed = h4.iloc[:-1]
-    diag = market_data.analyze_signal(h4_closed, h1_closed, s)
+    diag = tc.evaluate_fixed_strategy(h4_closed, h1_closed, s["adx_min"], s["vol_mult"])
     sig = diag["signal"]
     a = diag["atr_val"]
     why = diag["reason"]
@@ -134,9 +145,25 @@ def step(last_candle):
         log_signal(pair, sig, why, diag=diag, market_type=s["market_type"], status="LOGGED")
         return
 
+    # Duplicate open position prevention on same instrument & direction
+    if any(t["status"] == "OPEN" and t["market"] == pair and t["side"] == sig for t in all_trades):
+        log_signal(pair, sig, f"{why} [blocked: duplicate open {sig} on {pair}]", diag=diag, market_type=s["market_type"], status="SKIPPED_DUPLICATE")
+        db.log_event("WARNING", "risk", f"Blocked duplicate {sig} on {pair}: open {sig} position already exists.")
+        return
+
     entry = float(h1.close.iloc[-2])
-    stop, tp, dist = strategy.swing_stop_and_tp(h1_closed, sig, entry, a)
-    qty, _ = risk.position_size(s, entry, a, stop_price=stop)
+    stop, tp, dist = strategy.swing_stop_and_tp(h1_closed, sig, entry, a, rr=cfg["rr_ratio"])
+    sizing_cfg = {
+        **cfg,
+        "paper_capital": float(s.get("futures_capital", cfg["paper_capital"])),
+        "risk_pct": float(s.get("risk_pct", cfg["risk_pct"])),
+        "fee_pct": float(s.get("fee_pct", cfg["fee_pct"])),
+        "slippage_pct": float(s.get("slippage_pct", cfg["slippage_pct"])),
+        "funding_rate_pct": float(s.get("funding_rate_pct", cfg["funding_rate_pct"])),
+        "max_leverage": float(s.get("max_leverage", cfg["max_leverage"])),
+    }
+    sizing = tc.calculate_planned_risk_and_sizing(sizing_cfg, entry, stop)
+    qty = float(sizing.get("qty", 0.0))
     if qty <= 0:
         log_signal(pair, sig, "position size <= 0", diag=diag, market_type=s["market_type"], status="SKIPPED_SIZE")
         return

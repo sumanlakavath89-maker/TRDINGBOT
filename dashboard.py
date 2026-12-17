@@ -4,12 +4,16 @@ import time
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv(override=False)
 
 import db
 import risk
 import market_data
 import accounting
 import backtester
+import trading_config as tc
 import ui_components as ui
 
 db.init()
@@ -22,13 +26,14 @@ ui.inject_css()
 
 NAV_SECTIONS = [
     "Overview",
-    "Live Market",
+    "Trading Configuration",
+    "CoinDCX Connection",
+    "Live Market Data",
     "Trading Signals",
     "Open Positions",
     "Trade History",
     "Performance Analytics",
     "Risk Management",
-    "Spot Account",
     "Futures Account",
     "Backtesting",
     "System Logs",
@@ -96,26 +101,48 @@ def render_topbar(s, state, price_errors):
     with c1:
         confirm_bot = st.checkbox("Confirm Start/Stop action", key="confirm_bot_toggle")
     with c2:
+        cfg = tc.get_trading_config()
         if not s["running"]:
-            if st.button("Start Paper Bot", type="primary", use_container_width=True, disabled=not confirm_bot):
-                db.set_setting("running", 1)
-                db.log_event("INFO", "dashboard", "Paper bot started by user.")
-                st.rerun()
+            if st.button("Start Paper Bot", type="primary", width="stretch", disabled=not confirm_bot):
+                conn = tc.check_coindcx_connection(cfg["pair"])
+                ok, msg = tc.start_paper_bot(cfg, confirm_bot, conn["market_data_ok"])
+                if ok:
+                    st.success(msg)
+                    st.rerun()
+                else:
+                    st.error(msg)
         else:
-            if st.button("Stop Paper Bot & Flatten", use_container_width=True, disabled=not confirm_bot):
-                db.set_setting("running", 0)
-                db.log_event("WARNING", "dashboard", "Paper bot stopped by user.")
+            if st.button("Stop Bot", width="stretch", disabled=not confirm_bot):
+                ok, msg = tc.stop_paper_bot()
+                st.warning(msg)
                 st.rerun()
     with c3:
-        st.caption(f"Last Candle Update: {ui.fmt_ts(state.get('last_candle_fetch_ts'))}")
+        st.caption(
+            f"Strategy: {tc.FIXED_LONG_STRATEGY} LONG + {tc.FIXED_SHORT_STRATEGY} SHORT | "
+            f"Last Candle: {ui.fmt_ts(state.get('last_candle_fetch_ts'))}"
+        )
     with c4:
-        if st.button("Refresh", use_container_width=True):
+        if st.button("Refresh", width="stretch"):
             st.cache_data.clear()
             st.rerun()
 
 
 def render_overview(s, trades, analytics, risk_summary):
     st.markdown('<h3 class="section-header">Overview — PAPER TRADING</h3>', unsafe_allow_html=True)
+    cfg = tc.get_trading_config()
+    state = db.get_state()
+    cred = tc.credentials_configured()
+    auth = st.session_state.get("coindcx_auth_result")
+    auth_status = (auth or {}).get("status") or ("CONFIGURED (Ready)" if cred["both_configured"] else "NOT_CONFIGURED")
+    planned_risk = cfg["paper_capital"] * cfg["risk_pct"] / 100.0
+    daily_cap = cfg["paper_capital"] * cfg["daily_loss_pct"] / 100.0
+    st.info(
+        f"**Active Fixed Strategy:** LONG = **{tc.FIXED_LONG_STRATEGY}** (4H Fresh Trend, EMA50/EMA200 sep <= 4%) | "
+        f"SHORT = **{tc.FIXED_SHORT_STRATEGY}** (Volume Breakout) | **RR:** 1:{int(cfg['rr_ratio'])} | "
+        f"**Breakeven:** Disabled | **Configured Capital:** {ui.fmt_usd(cfg['paper_capital'])} | "
+        f"**Risk/Trade:** {cfg['risk_pct']:.2f}% ({ui.fmt_usd(planned_risk)}) | "
+        f"**Daily Max Loss:** {cfg['daily_loss_pct']:.1f}% ({ui.fmt_usd(daily_cap)})"
+    )
 
     r1 = st.columns(5)
     r1[0].metric("Total Paper Capital", ui.fmt_usd(analytics["total_capital"]))
@@ -142,6 +169,30 @@ def render_overview(s, trades, analytics, risk_summary):
     r3[1].metric("Maximum Drawdown", dd_str)
     r3[2].metric("Current Open Positions", str(analytics["open_positions_count"]))
     r3[3].metric("Current Risk Exposure", ui.fmt_usd(analytics["current_risk_exposure"]))
+
+    fut = analytics["futures"]
+    est_costs = float(fut.get("fees", 0.0)) + float(fut.get("funding_costs", 0.0)) + sum(float(t.get("slippage") or 0.0) for t in trades)
+    daily_used = max(0.0, -float(risk_summary.get("total_daily_pnl") or 0.0))
+    daily_lim = float(risk_summary.get("daily_loss_limit") or daily_cap)
+    r4 = st.columns(4)
+    r4[0].metric("Authenticated Account", auth_status)
+    r4[1].metric("Estimated Trading Costs", ui.fmt_usd(est_costs))
+    r4[2].metric("Daily Loss Usage", f"{ui.fmt_usd(daily_used)} / {ui.fmt_usd(daily_lim)}")
+    r4[3].metric("Last Processed Candle", ui.fmt_ts(state.get("last_processed_candle_ts")))
+
+    open_pos = analytics.get("open_positions", [])
+    with st.expander(f"Open Paper Positions ({len(open_pos)}) & Latest Signals", expanded=False):
+        if open_pos:
+            st.dataframe(pd.DataFrame(open_pos)[["id", "market", "side", "entry", "stop", "take_profit", "qty", "unrealized_net"]], width="stretch", hide_index=True)
+        else:
+            st.caption("No open paper positions.")
+        sigs = db.get_signals(limit=5)
+        if sigs:
+            sdf = pd.DataFrame(sigs)
+            sdf["timestamp"] = sdf["ts"].apply(ui.fmt_ts)
+            st.dataframe(sdf[["timestamp", "market", "signal", "status", "note"]], width="stretch", hide_index=True)
+        else:
+            st.caption("No signals evaluated yet.")
 
     closed = [t for t in trades if t["status"] == "CLOSED"]
     closed_df = pd.DataFrame(closed)
@@ -239,7 +290,7 @@ def render_signals(s):
     try:
         h1_df = _cached_candles(eval_pair, "1h", 300)
         h4_df = _cached_candles(eval_pair, "4h", 300)
-        diag = market_data.analyze_signal(h4_df.iloc[:-1], h1_df.iloc[:-1], s)
+        diag = tc.evaluate_fixed_strategy(h4_df.iloc[:-1], h1_df.iloc[:-1], s["adx_min"], s["vol_mult"])
         sig = diag["signal"]
         if sig == "SHORT" and s["market_type"] == "spot":
             sig_disp = "NO_TRADE"
@@ -610,9 +661,235 @@ def render_futures_account(analytics):
         st.info("No open Futures positions.")
 
 
+def render_trading_configuration(s, state, price_errors):
+    st.markdown('<h3 class="section-header">Trading Configuration — Fixed Strategy & Paper Risk Setup</h3>', unsafe_allow_html=True)
+    cfg = tc.get_trading_config()
+
+    st.info(
+        f"**Fixed Active Strategy (Locked):** LONG = **{tc.FIXED_LONG_STRATEGY}** (4H Fresh Trend, EMA50/EMA200 separation <= 4%) | "
+        f"SHORT = **{tc.FIXED_SHORT_STRATEGY}** (Volume Breakout) | Other strategies are archived and disabled for execution."
+    )
+
+    with st.form("trading_config_form"):
+        st.subheader("1. Account & Risk Parameters")
+        c1, c2, c3, c4 = st.columns(4)
+        paper_cap = c1.number_input("Starting Paper Capital (USDT)", 1.0, 10_000_000.0, float(cfg["paper_capital"]), step=500.0)
+        risk_pct = c2.number_input("Risk per Trade (%)", 0.05, 5.0, float(cfg["risk_pct"]), step=0.1, format="%.2f")
+        daily_loss = c3.number_input("Daily Maximum Loss (%)", 0.5, 25.0, float(cfg["daily_loss_pct"]), step=0.5, format="%.1f")
+        pair = c4.selectbox("Trading Pair", list(dict.fromkeys([cfg["pair"]] + market_data.SUPPORTED_PAIRS)))
+
+        c5, c6, c7, c8 = st.columns(4)
+        c5.text_input("Market (Locked)", value="Futures", disabled=True)
+        c6.text_input("Execution Mode (Locked)", value="Paper Trading (PAPER_ONLY=True)", disabled=True)
+        c7.text_input("Risk-to-Reward (Locked)", value="1:3", disabled=True)
+        c8.text_input("Breakeven (Locked)", value="Disabled", disabled=True)
+
+        c9, c10, c11, c12 = st.columns(4)
+        c9.text_input("LONG Strategy (Locked)", value=tc.FIXED_LONG_STRATEGY, disabled=True)
+        c10.text_input("SHORT Strategy (Locked)", value=tc.FIXED_SHORT_STRATEGY, disabled=True)
+        fee_pct = c11.number_input("Estimated Fee per Side (%)", 0.0, 5.0, float(cfg["fee_pct"]), step=0.001, format="%.4f")
+        slip_pct = c12.number_input("Estimated Slippage / Side (%)", 0.0, 5.0, float(cfg["slippage_pct"]), step=0.01, format="%.3f")
+
+        c13, c14 = st.columns(2)
+        fund_pct = c13.number_input("Estimated Funding / 8h (%)", -1.0, 1.0, float(cfg["funding_rate_pct"]), step=0.005, format="%.4f")
+        max_lev = c14.number_input("Max Leverage (Futures)", 1.0, 20.0, float(cfg["max_leverage"]), step=0.5)
+
+        save_cfg_btn = st.form_submit_button("Save Configuration (Does Not Auto-Start)", type="primary")
+
+    candidate_cfg = {
+        "paper_capital": paper_cap,
+        "risk_pct": risk_pct,
+        "rr_ratio": 3.0,
+        "daily_loss_pct": daily_loss,
+        "market_type": "futures",
+        "execution_mode": "Paper Trading",
+        "long_strategy": tc.FIXED_LONG_STRATEGY,
+        "short_strategy": tc.FIXED_SHORT_STRATEGY,
+        "breakeven_enabled": False,
+        "pair": pair,
+        "fee_pct": fee_pct,
+        "slippage_pct": slip_pct,
+        "funding_rate_pct": fund_pct,
+        "max_leverage": max_lev,
+    }
+
+    if save_cfg_btn:
+        ok, errs = tc.save_trading_config(candidate_cfg)
+        if ok:
+            st.success("Configuration validated and saved. Paper Bot remains stopped until you confirm and click Start Paper Bot.")
+            st.rerun()
+        else:
+            st.error("Configuration validation failed: " + "; ".join(errs))
+
+    st.subheader("2. Planned Risk & Charge-Inclusive Sizing Preview")
+    ref_entry = 100000.0
+    ref_stop = 98500.0
+    sizing = tc.calculate_planned_risk_and_sizing(candidate_cfg, entry_price=ref_entry, stop_price=ref_stop)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Planned Risk / Trade", ui.fmt_usd(sizing["planned_risk_usdt"]))
+    m2.metric("Daily Max Loss Limit", ui.fmt_usd(sizing["daily_loss_limit_usdt"]))
+    m3.metric("Total Est. Risk (incl. charges)", ui.fmt_usd(sizing.get("total_estimated_risk_usdt", 0.0)))
+    m4.metric("Sample Qty (@ 1.5% stop)", f"{sizing['qty']:.6f} BTC")
+    st.caption(
+        f"Estimated Fees: {ui.fmt_usd(sizing.get('est_fees_usdt', 0.0))} | "
+        f"Estimated Slippage: {ui.fmt_usd(sizing.get('est_slippage_usdt', 0.0))} | "
+        f"Estimated Funding (1x8h): {ui.fmt_usd(sizing.get('est_funding_usdt', 0.0))} | "
+        f"Margin Required: {ui.fmt_usd(sizing.get('required_margin_usdt', 0.0))}"
+    )
+
+    st.subheader("3. CoinDCX Market-Data Check & Explicit Start Confirmation")
+    conn = tc.check_coindcx_connection(candidate_cfg["pair"])
+    c_status = "CONNECTED" if conn["market_data_ok"] else "UNAVAILABLE / STALE"
+    st.write(
+        f"- **Market Data Feed ({candidate_cfg['pair']}):** `{c_status}` | "
+        f"Last Close: `{conn['last_close']}` | Mode: `PAPER_ONLY={conn['paper_only']}` | "
+        f"Live Execution: `{conn['live_execution_enabled']}`"
+    )
+    if conn.get("error"):
+        st.error(f"CoinDCX connection error: {conn['error']}")
+
+    st.table(pd.DataFrame([
+        {"Parameter": "Starting Paper Capital", "Value": f"{candidate_cfg['paper_capital']:,.2f} USDT"},
+        {"Parameter": "Risk per Trade", "Value": f"{candidate_cfg['risk_pct']:.2f}% ({sizing['planned_risk_usdt']:.2f} USDT)"},
+        {"Parameter": "Daily Maximum Loss", "Value": f"{candidate_cfg['daily_loss_pct']:.1f}% ({sizing['daily_loss_limit_usdt']:.2f} USDT)"},
+        {"Parameter": "Risk-to-Reward / Breakeven", "Value": "1:3 / Disabled"},
+        {"Parameter": "Market / Mode", "Value": "Futures / Paper Trading"},
+        {"Parameter": "Fixed Strategy", "Value": f"{tc.FIXED_LONG_STRATEGY} LONG + {tc.FIXED_SHORT_STRATEGY} SHORT"},
+    ]))
+
+    confirm_start = st.checkbox(
+        "I confirm the Trading Configuration above and want to run in PAPER TRADING mode (no live orders).",
+        key="cfg_confirm_start",
+    )
+    b1, b2 = st.columns(2)
+    with b1:
+        if st.button("Start Paper Bot", type="primary", width="stretch", disabled=bool(s["running"]) or not confirm_start):
+            ok, msg = tc.start_paper_bot(candidate_cfg, confirm_start, conn["market_data_ok"])
+            if ok:
+                st.success(msg)
+                st.rerun()
+            else:
+                st.error(msg)
+    with b2:
+        if st.button("Stop Bot (Preserve Balance & History)", width="stretch", disabled=not bool(s["running"])):
+            ok, msg = tc.stop_paper_bot()
+            st.warning(msg)
+            st.rerun()
+
+
+def render_coindcx_connection(s, state, price_errors):
+    st.markdown('<h3 class="section-header">CoinDCX Connection — Public Market Data & Read-Only Account Check</h3>', unsafe_allow_html=True)
+    cfg = tc.get_trading_config()
+    conn = tc.check_coindcx_connection(cfg["pair"])
+    cred = tc.credentials_configured()
+    auth = st.session_state.get("coindcx_auth_result")
+
+    cred_status = (
+        "Configured"
+        if cred["both_configured"]
+        else ("Partial" if (cred["api_key_configured"] or cred["api_secret_configured"]) else "Not Configured")
+    )
+    if auth is not None:
+        auth_label = auth.get("status", "UNKNOWN")
+    elif cred["both_configured"]:
+        auth_label = "NOT_TESTED (Ready)"
+    else:
+        auth_label = "NOT_CONFIGURED"
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Market Data Connection", "CONNECTED" if conn["market_data_ok"] else "ERROR")
+    c2.metric("Authenticated CoinDCX Account Connection", auth_label)
+    c3.metric("API Credentials Configuration", cred_status)
+    c4.metric("Execution Safeguard", "PAPER_ONLY = True | LIVE = DISABLED")
+
+    st.caption(
+        "Credentials (`COINDCX_API_KEY`, `COINDCX_API_SECRET`) are loaded via `python-dotenv` from `.env` or environment variables "
+        "and are never displayed, returned, or logged."
+    )
+
+    b1, b2 = st.columns(2)
+    with b1:
+        if st.button("Verify Market Data Connection", type="primary", width="stretch"):
+            fresh = tc.check_coindcx_connection(cfg["pair"])
+            if fresh["market_data_ok"]:
+                st.success(f"Market Data Connection CONNECTED for {cfg['pair']}. Latest 1H close: {fresh['last_close']}")
+            else:
+                st.error(f"Market Data Connection failed or stale: {fresh.get('error')}")
+    with b2:
+        if st.button("Verify Authenticated CoinDCX Account (Read-Only)", width="stretch"):
+            auth_res = tc.check_coindcx_authenticated_connection()
+            st.session_state["coindcx_auth_result"] = auth_res
+            if auth_res["authenticated_ok"]:
+                st.success(f"Authenticated CoinDCX Account Connection SUCCEEDED via {auth_res['endpoint']} (Read-Only).")
+            elif auth_res["status"] == "NOT_CONFIGURED":
+                st.warning(auth_res["error"])
+            else:
+                st.error(f"Authenticated CoinDCX Account Connection failed ({auth_res['status']}): {auth_res.get('error')}")
+
+    st.subheader("Connection & Credential Status Breakdown")
+    st.table(pd.DataFrame([
+        {
+            "Component": "Market Data Connection",
+            "Status": "CONNECTED" if conn["market_data_ok"] else "ERROR",
+            "Details": f"{cfg['pair']} 1H close={conn['last_close']}" if conn["market_data_ok"] else str(conn.get("error")),
+        },
+        {
+            "Component": "Authenticated CoinDCX Account Connection",
+            "Status": auth_label,
+            "Details": (auth or {}).get("endpoint", "POST /exchange/v1/users/info (read-only, no orders)"),
+        },
+        {
+            "Component": "API Credentials Configuration",
+            "Status": cred_status,
+            "Details": f"Key configured={cred['api_key_configured']}, Secret configured={cred['api_secret_configured']} (values masked)",
+        },
+    ]))
+
+    st.divider()
+    st.subheader("Read-Only CoinDCX Account Balances (Separate from Paper Capital)")
+    st.info(
+        f"**Configured Paper-Trading Capital:** {ui.fmt_usd(cfg['paper_capital'])} (Simulated only) | "
+        "**Actual CoinDCX Balances below are read-only via `POST /exchange/v1/users/balances` and are NOT stored in `bot.db` or used for live trading.**"
+    )
+    bal_col1, bal_col2 = st.columns([2, 1])
+    with bal_col2:
+        show_zero = st.checkbox("Include zero-balance assets", value=False, key="coindcx_show_zero_bal")
+    with bal_col1:
+        if st.button("Fetch Read-Only CoinDCX Balances", width="stretch"):
+            bal_res = tc.fetch_coindcx_balances(include_zero=show_zero)
+            st.session_state["coindcx_balances_result"] = bal_res
+
+    bal_state = st.session_state.get("coindcx_balances_result")
+    if bal_state is None:
+        st.caption("Click 'Fetch Read-Only CoinDCX Balances' to retrieve your current CoinDCX account balances.")
+    elif not bal_state.get("ok"):
+        st.error(f"Balance retrieval failed ({bal_state.get('status')}): {bal_state.get('error')}")
+    elif bal_state.get("status") == "EMPTY_RESPONSE" or not bal_state.get("balances"):
+        st.info(
+            f"Account Status: `{bal_state.get('status')}` | "
+            f"Total Assets Reported: `{bal_state.get('total_assets', 0)}` | "
+            f"Non-Zero Assets: `{bal_state.get('non_zero_assets', 0)}`"
+        )
+    else:
+        st.success(
+            f"Account Status: `{bal_state['status']}` | "
+            f"Assets Shown: `{len(bal_state['balances'])}` / `{bal_state['total_assets']}` "
+            f"(Non-Zero: `{bal_state['non_zero_assets']}`)"
+        )
+        bdf = pd.DataFrame(bal_state["balances"])
+        bdf = bdf[["asset", "currency", "available_balance", "locked_balance", "total_balance"]]
+        bdf.columns = ["Asset", "Currency", "Available Balance", "Locked Balance", "Total Balance"]
+        st.dataframe(bdf, width="stretch", hide_index=True)
+
+
 def render_backtesting(s):
-    st.markdown('<h3 class="section-header">Backtesting — Genuine CoinDCX Historical Candles</h3>', unsafe_allow_html=True)
-    st.caption("Uses the exact same strategy and accounting rules as paper trading. Strictly prevents look-ahead bias.")
+    st.markdown('<h3 class="section-header">Backtesting & Stage 46 Benchmark — Genuine CoinDCX Candles</h3>', unsafe_allow_html=True)
+    st.caption(
+        f"Active execution strategy is locked to **{tc.FIXED_LONG_STRATEGY} LONG + {tc.FIXED_SHORT_STRATEGY} SHORT** (1:3 RR, Breakeven Disabled). "
+        "Historical strategy files remain archived and untouched."
+    )
+    with st.expander("Archived Strategies (Preserved — Disabled for Active Execution)", expanded=False):
+        st.dataframe(pd.DataFrame(tc.ARCHIVED_STRATEGIES), width="stretch", hide_index=True)
 
     with st.form("backtest_form"):
         c1, c2, c3, c4 = st.columns(4)
@@ -816,22 +1093,72 @@ def render_settings(s):
         st.rerun()
 
 
+SIDEBAR_ICONS = {
+    "Overview": "◈",
+    "Trading Configuration": "⚙",
+    "CoinDCX Connection": "⇄",
+    "Live Market Data": "◔",
+    "Trading Signals": "△",
+    "Open Positions": "▤",
+    "Trade History": "☰",
+    "Performance Analytics": "▤",
+    "Risk Management": "⛨",
+    "Futures Account": "◈",
+    "Backtesting": "◷",
+    "System Logs": "▤",
+    "Settings": "⚙",
+}
+
+
 def main():
     s, trades, state, prices, price_errors, analytics, risk_summary = _load_context()
+    mkt_ok = state.get("last_candle_fetch_ok", "0") == "1" and not price_errors.get(s["pair"])
+    conn_label = "CONNECTED" if mkt_ok else "DISCONNECTED"
+    conn_cls = "sidebar-pill-green" if mkt_ok else "sidebar-pill-red"
 
     with st.sidebar:
-        st.markdown("### CoinDCX Terminal")
-        st.caption("Institutional Paper Workstation")
-        nav = st.radio("Navigation", NAV_SECTIONS, label_visibility="collapsed")
-        st.divider()
-        st.caption(f"Mode: PAPER TRADING")
-        st.caption(f"Refresh TTL: {int(s.get('refresh_interval', 30))}s")
+        st.markdown(
+            """
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-title">CoinDCX Trading Bot</div>
+                <div class="sidebar-brand-sub">Institutional Trading Terminal</div>
+            </div>
+            <hr class="sidebar-sep" />
+            """,
+            unsafe_allow_html=True,
+        )
+        nav = st.radio(
+            "Navigation",
+            NAV_SECTIONS,
+            format_func=lambda item: f"{SIDEBAR_ICONS.get(item, '•')}   {item}",
+            label_visibility="collapsed",
+        )
+        st.markdown('<hr class="sidebar-sep" />', unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="sidebar-footer">
+                <div class="sidebar-status-row">
+                    <span>Execution Mode</span>
+                    <span class="sidebar-pill-gold">PAPER TRADING</span>
+                </div>
+                <div class="sidebar-status-row">
+                    <span>Connection</span>
+                    <span class="{conn_cls}">● {conn_label}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     render_topbar(s, state, price_errors)
 
     if nav == "Overview":
         render_overview(s, trades, analytics, risk_summary)
-    elif nav == "Live Market":
+    elif nav == "Trading Configuration":
+        render_trading_configuration(s, state, price_errors)
+    elif nav == "CoinDCX Connection":
+        render_coindcx_connection(s, state, price_errors)
+    elif nav == "Live Market Data":
         render_live_market(s, prices, price_errors, state)
     elif nav == "Trading Signals":
         render_signals(s)
@@ -843,8 +1170,6 @@ def main():
         render_performance_analytics(trades, analytics)
     elif nav == "Risk Management":
         render_risk_management(s, risk_summary)
-    elif nav == "Spot Account":
-        render_spot_account(analytics)
     elif nav == "Futures Account":
         render_futures_account(analytics)
     elif nav == "Backtesting":

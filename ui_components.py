@@ -24,8 +24,107 @@ TERMINAL_CSS = """
         color: #E2E8F0;
     }
     section[data-testid="stSidebar"] {
-        background-color: #0D1320;
-        border-right: 1px solid #1E293B;
+        background: linear-gradient(180deg, #070B14 0%, #0B1221 100%);
+        border-right: 1px solid rgba(240, 185, 11, 0.18);
+    }
+    section[data-testid="stSidebar"] > div:first-child {
+        padding-top: 1.1rem;
+    }
+    .sidebar-brand {
+        padding: 4px 6px 12px 6px;
+        border-left: 3px solid #F0B90B;
+        padding-left: 12px;
+        margin-bottom: 10px;
+    }
+    .sidebar-brand-title {
+        color: #FFFFFF;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.25;
+        margin: 0;
+    }
+    .sidebar-brand-sub {
+        color: #94A3B8;
+        font-size: 0.74rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-top: 3px;
+    }
+    .sidebar-sep {
+        height: 1px;
+        background: linear-gradient(90deg, rgba(240, 185, 11, 0.35), rgba(148, 163, 184, 0.10));
+        margin: 10px 0 12px 0;
+        border: none;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] {
+        gap: 4px;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label {
+        width: 100%;
+        margin: 0 !important;
+        padding: 8px 12px !important;
+        border-radius: 6px;
+        border-left: 3px solid transparent;
+        color: #94A3B8 !important;
+        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+        cursor: pointer;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
+        display: none !important;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label p {
+        font-size: 0.88rem !important;
+        font-weight: 500 !important;
+        color: inherit !important;
+        margin: 0 !important;
+        letter-spacing: 0.01em;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
+        background-color: rgba(240, 185, 11, 0.08);
+        color: #F8FAFC !important;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked),
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] {
+        background-color: rgba(240, 185, 11, 0.14);
+        border-left: 3px solid #F0B90B;
+        color: #FFFFFF !important;
+    }
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p,
+    section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] p {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    .sidebar-footer {
+        background: rgba(15, 22, 36, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.15);
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-top: 8px;
+    }
+    .sidebar-status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.76rem;
+        color: #CBD5E1;
+        margin-bottom: 5px;
+    }
+    .sidebar-status-row:last-child {
+        margin-bottom: 0;
+    }
+    .sidebar-pill-gold {
+        color: #F0B90B;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+    }
+    .sidebar-pill-green {
+        color: #10B981;
+        font-weight: 600;
+    }
+    .sidebar-pill-red {
+        color: #EF4444;
+        font-weight: 600;
     }
     div[data-testid="stMetric"] {
         background-color: #0F1624;
