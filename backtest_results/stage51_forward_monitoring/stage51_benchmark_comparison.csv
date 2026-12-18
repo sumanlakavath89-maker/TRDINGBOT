@@ -1,0 +1,8 @@
+metric,stage51_forward,stage46_historical,target
+Calendar Days,7.42,581.0,>= 60.0
+Closed Trades,0,49.0,>= 30
+Win Rate (%),N/A (0 closed),42.86,> 35%
+Closed Net PnL (USDT),0.0,2238.75,> 0
+MTM Equity (USDT),20039.67,22238.75,"> 20,000"
+Profit Factor,N/A (0 closed),1.725,> 1.0
+Max Drawdown (%),0.54,3.2,<= 5.0%

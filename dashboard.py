@@ -14,6 +14,7 @@ import market_data
 import accounting
 import backtester
 import trading_config as tc
+import strategy_registry as sreg
 import ui_components as ui
 
 db.init()
@@ -27,6 +28,7 @@ ui.inject_css()
 NAV_SECTIONS = [
     "Overview",
     "Trading Configuration",
+    "Strategy Management",
     "CoinDCX Connection",
     "Live Market Data",
     "Trading Signals",
@@ -117,8 +119,9 @@ def render_topbar(s, state, price_errors):
                 st.warning(msg)
                 st.rerun()
     with c3:
+        active_strat = sreg.get_active_strategy()
         st.caption(
-            f"Strategy: {tc.FIXED_LONG_STRATEGY} LONG + {tc.FIXED_SHORT_STRATEGY} SHORT | "
+            f"Strategy: {active_strat['name']} ({active_strat['long_model']} + {active_strat['short_model']}) | "
             f"Last Candle: {ui.fmt_ts(state.get('last_candle_fetch_ts'))}"
         )
     with c4:
@@ -136,10 +139,12 @@ def render_overview(s, trades, analytics, risk_summary):
     auth_status = (auth or {}).get("status") or ("CONFIGURED (Ready)" if cred["both_configured"] else "NOT_CONFIGURED")
     planned_risk = cfg["paper_capital"] * cfg["risk_pct"] / 100.0
     daily_cap = cfg["paper_capital"] * cfg["daily_loss_pct"] / 100.0
+    active_strat = sreg.get_active_strategy()
     st.info(
-        f"**Active Fixed Strategy:** LONG = **{tc.FIXED_LONG_STRATEGY}** (4H Fresh Trend, EMA50/EMA200 sep <= 4%) | "
-        f"SHORT = **{tc.FIXED_SHORT_STRATEGY}** (Volume Breakout) | **RR:** 1:{int(cfg['rr_ratio'])} | "
-        f"**Breakeven:** Disabled | **Configured Capital:** {ui.fmt_usd(cfg['paper_capital'])} | "
+        f"**Active Strategy:** **{active_strat['name']}** | LONG = **{active_strat['long_model']}** | "
+        f"SHORT = **{active_strat['short_model']}** | **Timeframe:** {active_strat['timeframe']} | "
+        f"**RR:** 1:{int(active_strat['rr_ratio'])} | **Breakeven:** {active_strat['breakeven_rule']} | "
+        f"**Configured Capital:** {ui.fmt_usd(cfg['paper_capital'])} | "
         f"**Risk/Trade:** {cfg['risk_pct']:.2f}% ({ui.fmt_usd(planned_risk)}) | "
         f"**Daily Max Loss:** {cfg['daily_loss_pct']:.1f}% ({ui.fmt_usd(daily_cap)})"
     )
@@ -666,8 +671,8 @@ def render_trading_configuration(s, state, price_errors):
     cfg = tc.get_trading_config()
 
     st.info(
-        f"**Fixed Active Strategy (Locked):** LONG = **{tc.FIXED_LONG_STRATEGY}** (4H Fresh Trend, EMA50/EMA200 separation <= 4%) | "
-        f"SHORT = **{tc.FIXED_SHORT_STRATEGY}** (Volume Breakout) | Other strategies are archived and disabled for execution."
+        f"**Fixed Active S4 Strategy (Locked):** LONG = **{tc.FIXED_LONG_STRATEGY}** (4H Fresh Trend, EMA50/EMA200 separation <= 4%) | "
+        f"SHORT = **{tc.FIXED_SHORT_STRATEGY}** (Volume Breakout). S1, S2, S3, and S5 have been permanently removed."
     )
 
     with st.form("trading_config_form"):
@@ -883,13 +888,15 @@ def render_coindcx_connection(s, state, price_errors):
 
 
 def render_backtesting(s):
+    active_strat = sreg.get_active_strategy()
     st.markdown('<h3 class="section-header">Backtesting & Stage 46 Benchmark — Genuine CoinDCX Candles</h3>', unsafe_allow_html=True)
     st.caption(
-        f"Active execution strategy is locked to **{tc.FIXED_LONG_STRATEGY} LONG + {tc.FIXED_SHORT_STRATEGY} SHORT** (1:3 RR, Breakeven Disabled). "
-        "Historical strategy files remain archived and untouched."
+        f"Active Strategy: **{active_strat['name']}** — {active_strat['long_model']} LONG + "
+        f"{active_strat['short_model']} SHORT (1:{int(active_strat['rr_ratio'])} RR, Breakeven: {active_strat['breakeven_rule']}). "
+        "S1, S2, S3, and S5 have been permanently removed."
     )
-    with st.expander("Archived Strategies (Preserved — Disabled for Active Execution)", expanded=False):
-        st.dataframe(pd.DataFrame(tc.ARCHIVED_STRATEGIES), width="stretch", hide_index=True)
+    with st.expander("Active Strategy Specification", expanded=False):
+        st.dataframe(pd.DataFrame(tc.ACTIVE_STRATEGY_INFO), width="stretch", hide_index=True)
 
     with st.form("backtest_form"):
         c1, c2, c3, c4 = st.columns(4)
@@ -1093,9 +1100,103 @@ def render_settings(s):
         st.rerun()
 
 
+def render_strategy_management(s, trades):
+    st.markdown('<h3 class="section-header">Strategy Management</h3>', unsafe_allow_html=True)
+    strategies = sreg.get_available_strategies()
+    active_strat = sreg.get_active_strategy()
+    active_id = active_strat["id"]
+    open_cnt = sum(1 for t in trades if t.get("status") == "OPEN")
+    bot_running = bool(s.get("running"))
+
+    if "pending_strategy_id" not in st.session_state:
+        st.session_state["pending_strategy_id"] = active_id
+    pending_id = st.session_state["pending_strategy_id"]
+
+    st.info(
+        f"**Currently Active Strategy:** **{active_strat['name']}** (`{active_id}`) | "
+        f"**Timeframe:** {active_strat['timeframe']} | **LONG:** {active_strat['long_model']} | "
+        f"**SHORT:** {active_strat['short_model']} | **Mode:** PAPER_ONLY (Live Disabled)"
+    )
+
+    c_gate1, c_gate2 = st.columns(2)
+    c_gate1.metric("Bot Execution Status", "RUNNING (Stop to switch)" if bot_running else "STOPPED (Safe to switch)")
+    c_gate2.metric("Open Paper Positions", f"{open_cnt} OPEN (0 required to switch)" if open_cnt > 0 else "0 OPEN (Safe to switch)")
+
+    cols = st.columns(len(strategies))
+    for col, strat in zip(cols, strategies):
+        sid = strat["id"]
+        is_active = sid == active_id
+        is_selected = sid == pending_id
+        border_color = "#F0B90B" if (is_active or is_selected) else "#1E293B"
+        status_label = "ACTIVE" if is_active else ("SELECTED (PENDING APPLY)" if is_selected else "AVAILABLE")
+        badge_bg = "rgba(240,185,11,0.18)" if is_active else ("rgba(59,130,246,0.18)" if is_selected else "rgba(148,163,184,0.12)")
+        badge_fg = "#F0B90B" if is_active else ("#60A5FA" if is_selected else "#94A3B8")
+
+        with col:
+            st.markdown(
+                f"""
+                <div style="background:#0F1624;border:1px solid {border_color};border-radius:10px;padding:16px 18px;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span style="font-size:1.05rem;font-weight:700;color:#F8FAFC;">{strat['name']}</span>
+                    <span style="background:{badge_bg};color:{badge_fg};padding:3px 9px;border-radius:6px;font-size:0.75rem;font-weight:700;">{status_label}</span>
+                  </div>
+                  <div style="color:#CBD5E1;font-size:0.86rem;margin-bottom:10px;">{strat['description']}</div>
+                  <div style="color:#94A3B8;font-size:0.82rem;line-height:1.55;">
+                    <b>Timeframe:</b> {strat['timeframe']}<br/>
+                    <b>LONG Model:</b> {strat['long_model']}<br/>
+                    <b>SHORT Model:</b> {strat['short_model']}<br/>
+                    <b>Risk/Reward:</b> 1:{int(strat['rr_ratio'])} &nbsp;|&nbsp; <b>Breakeven:</b> {strat['breakeven_rule']}
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.expander(f"View Strategy Details — {strat['name']}", expanded=False):
+                st.markdown(strat["details"])
+            if st.button(
+                "Selected" if is_selected else f"Select {strat['name']}",
+                key=f"select_strategy_{sid}",
+                disabled=is_selected,
+                use_container_width=True,
+            ):
+                st.session_state["pending_strategy_id"] = sid
+                st.rerun()
+
+    if pending_id != active_id:
+        pending_strat = next((x for x in strategies if x["id"] == pending_id), None)
+        if pending_strat is not None:
+            st.warning(
+                f"**Confirmation Required:** Switching from **{active_strat['name']}** to **{pending_strat['name']}**. "
+                "The bot must be STOPPED and have 0 OPEN positions."
+            )
+            confirm_switch = st.checkbox(
+                f"I confirm switching the active complete strategy to {pending_strat['name']} (PAPER_ONLY).",
+                key="confirm_strategy_switch",
+            )
+            c_apply, c_cancel = st.columns(2)
+            if c_apply.button("Apply Changes", key="apply_strategy_switch", type="primary", use_container_width=True):
+                ok, msg = sreg.switch_active_strategy(pending_id, confirmed=confirm_switch)
+                if ok:
+                    st.success(msg)
+                    st.rerun()
+                else:
+                    st.error(msg)
+            if c_cancel.button("Cancel Selection", key="cancel_strategy_switch", use_container_width=True):
+                st.session_state["pending_strategy_id"] = active_id
+                st.rerun()
+
+    st.markdown("#### Strategy Change Audit Log")
+    audit = sreg.get_strategy_audit_log()
+    if audit:
+        st.dataframe(pd.DataFrame(audit), width="stretch", hide_index=True)
+    else:
+        st.caption("No strategy switches recorded yet. Default strategy (4H Moving Average Strategy) is active.")
+
+
 SIDEBAR_ICONS = {
     "Overview": "◈",
     "Trading Configuration": "⚙",
+    "Strategy Management": "❖",
     "CoinDCX Connection": "⇄",
     "Live Market Data": "◔",
     "Trading Signals": "△",
@@ -1116,6 +1217,9 @@ def main():
     conn_label = "CONNECTED" if mkt_ok else "DISCONNECTED"
     conn_cls = "sidebar-pill-green" if mkt_ok else "sidebar-pill-red"
 
+    if "nav_section" not in st.session_state or st.session_state["nav_section"] not in NAV_SECTIONS:
+        st.session_state["nav_section"] = NAV_SECTIONS[0]
+
     with st.sidebar:
         st.markdown(
             """
@@ -1127,12 +1231,13 @@ def main():
             """,
             unsafe_allow_html=True,
         )
-        nav = st.radio(
-            "Navigation",
-            NAV_SECTIONS,
-            format_func=lambda item: f"{SIDEBAR_ICONS.get(item, '•')}   {item}",
-            label_visibility="collapsed",
-        )
+        for item in NAV_SECTIONS:
+            is_active = st.session_state["nav_section"] == item
+            label = f"{SIDEBAR_ICONS.get(item, '•')}\u00A0\u00A0\u00A0{item}"
+            if st.button(label, key=f"nav_{item}", type="primary" if is_active else "secondary", width="stretch"):
+                st.session_state["nav_section"] = item
+                st.rerun()
+        nav = st.session_state["nav_section"]
         st.markdown('<hr class="sidebar-sep" />', unsafe_allow_html=True)
         st.markdown(
             f"""
@@ -1156,6 +1261,8 @@ def main():
         render_overview(s, trades, analytics, risk_summary)
     elif nav == "Trading Configuration":
         render_trading_configuration(s, state, price_errors)
+    elif nav == "Strategy Management":
+        render_strategy_management(s, trades)
     elif nav == "CoinDCX Connection":
         render_coindcx_connection(s, state, price_errors)
     elif nav == "Live Market Data":

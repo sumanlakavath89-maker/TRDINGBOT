@@ -1,0 +1,3 @@
+side,closed_trades,wins,losses,win_rate_pct,net_pnl,profit_factor,avg_r,open_position_count,open_unrealized_mtm
+LONG,0,0,0,0.0,0.0,0.0,0.0,0,0.0
+SHORT,0,0,0,0.0,0.0,0.0,0.0,1,39.67

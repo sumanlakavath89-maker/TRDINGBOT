@@ -1,0 +1,56 @@
+{
+  "cycle_status": "SKIPPED_NO_NEW_CANDLES",
+  "paper_only": true,
+  "last_processed_ts": 1797346800.0,
+  "forward_window_utc": "2026-12-08 05:00 .. 2026-12-15 15:00",
+  "calendar_days_observed": 7.42,
+  "closed_trades": 0,
+  "mtm_final_equity": 20039.67,
+  "max_dd_pct": 0.54,
+  "direction_report": [
+    {
+      "side": "LONG",
+      "closed_trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate_pct": 0.0,
+      "net_pnl": 0.0,
+      "profit_factor": 0.0,
+      "avg_r": 0.0,
+      "open_position_count": 0,
+      "open_unrealized_mtm": 0.0
+    },
+    {
+      "side": "SHORT",
+      "closed_trades": 0,
+      "wins": 0,
+      "losses": 0,
+      "win_rate_pct": 0.0,
+      "net_pnl": 0.0,
+      "profit_factor": 0.0,
+      "avg_r": 0.0,
+      "open_position_count": 1,
+      "open_unrealized_mtm": 39.67
+    }
+  ],
+  "signal_counts": {
+    "rejected_bearish_SHORT_ema20_pullback": 10,
+    "blocked_open_position_or_same_bar": 7,
+    "executed": 1
+  },
+  "data_integrity": {
+    "ok": true,
+    "interval": "1h",
+    "total_rows": 14968,
+    "expected_bars": 14968,
+    "completeness_pct": 100.0,
+    "start_utc": "2025-04-01 00:00:00+00:00",
+    "end_utc": "2026-12-15 15:00:00+00:00",
+    "monotonic_increasing": true,
+    "duplicate_timestamps": 0,
+    "gap_count": 0,
+    "missing_bars": 0,
+    "invalid_ohlc": 0
+  },
+  "classification": "B. Needs more observation"
+}

@@ -1,0 +1,17 @@
+{
+  "d_long_trades": 33,
+  "wins": 9,
+  "losses": 24,
+  "win_rate_pct": 27.27,
+  "gross_pnl": 204.5,
+  "fees": 197.63,
+  "slippage": 167.5,
+  "funding": 176.27,
+  "net_pnl": -336.87,
+  "max_consecutive_losses": 6,
+  "h4_left_bullish_on_losses": 10,
+  "only_in_standalone_b_cnt": 3,
+  "only_in_standalone_b_net": -316.23,
+  "only_in_combined_d_cnt": 0,
+  "only_in_combined_d_net": 0.0
+}

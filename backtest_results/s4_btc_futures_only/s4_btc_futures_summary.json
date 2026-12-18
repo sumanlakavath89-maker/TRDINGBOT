@@ -1,0 +1,106 @@
+{
+  "pair": "B-BTC_USDT",
+  "market_type": "futures",
+  "strategy": "S4 (1:2 RR, +1.8R BE)",
+  "cost_status": "ESTIMATED (0.059%/side fee, 0.05%/side slip, 0.01%/8h funding)",
+  "full_period": {
+    "start_date": "2025-05-06",
+    "end_date": "2026-12-08",
+    "initial_capital": 20000.0,
+    "final_equity": 19391.0,
+    "total_trades": 85,
+    "wins": 29,
+    "losses": 56,
+    "win_rate_pct": 34.12,
+    "gross_pnl": 394.74,
+    "total_fees": 360.19,
+    "total_slippage": 305.25,
+    "total_funding": 338.31,
+    "net_pnl": -609.0,
+    "return_pct": -3.05,
+    "profit_factor": 0.887,
+    "expectancy": -7.16,
+    "avg_win": 164.41,
+    "avg_loss": -96.02,
+    "max_drawdown_pct": 8.02,
+    "tp_exits": 29,
+    "sl_exits": 52,
+    "breakeven_exits": 3,
+    "daily_loss_exits": 0,
+    "daily_loss_breaches": 0
+  },
+  "last_365d": {
+    "start_date": "2025-12-08",
+    "end_date": "2026-12-08",
+    "initial_capital": 20000.0,
+    "final_equity": 19772.73,
+    "total_trades": 52,
+    "wins": 18,
+    "losses": 34,
+    "win_rate_pct": 34.62,
+    "gross_pnl": 372.43,
+    "total_fees": 218.1,
+    "total_slippage": 184.83,
+    "total_funding": 196.78,
+    "net_pnl": -227.27,
+    "return_pct": -1.14,
+    "profit_factor": 0.93,
+    "expectancy": -4.37,
+    "avg_win": 167.02,
+    "avg_loss": -95.1,
+    "max_drawdown_pct": 6.34,
+    "tp_exits": 18,
+    "sl_exits": 31,
+    "breakeven_exits": 2,
+    "daily_loss_exits": 0,
+    "daily_loss_breaches": 0
+  },
+  "direction_full": [
+    {
+      "side": "LONG",
+      "trades": 38,
+      "wins": 12,
+      "losses": 26,
+      "win_rate_pct": 31.58,
+      "gross_pnl": -68.49,
+      "net_pnl": -567.61,
+      "profit_factor": 0.773
+    },
+    {
+      "side": "SHORT",
+      "trades": 47,
+      "wins": 17,
+      "losses": 30,
+      "win_rate_pct": 36.17,
+      "gross_pnl": 463.24,
+      "net_pnl": -41.39,
+      "profit_factor": 0.986
+    }
+  ],
+  "exit_reasons_full": {
+    "stop": 52,
+    "take_profit": 29,
+    "breakeven": 3,
+    "end_of_backtest": 1
+  },
+  "cost_sensitivity_full": [
+    {
+      "mult": 1.0,
+      "net_pnl": -609.0,
+      "profit_factor": 0.887,
+      "max_dd_pct": 8.02
+    },
+    {
+      "mult": 1.5,
+      "net_pnl": -1073.88,
+      "profit_factor": 0.802,
+      "max_dd_pct": 9.87
+    },
+    {
+      "mult": 2.0,
+      "net_pnl": -1485.77,
+      "profit_factor": 0.729,
+      "max_dd_pct": 11.51
+    }
+  ]
+}

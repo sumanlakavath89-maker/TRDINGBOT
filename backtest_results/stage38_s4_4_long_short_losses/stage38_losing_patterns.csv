@@ -1,0 +1,7 @@
+config,side,losing_trades,net_loss,avg_loss,avg_hold_hrs,funding_paid,immediate_fail_mfe_lt_0_5r,mid_fail_mfe_0_5_to_1_0r,reversal_mfe_ge_1_0r,near_target_mfe_ge_2_0r
+A_Original_S4,LONG,9,-956.49,-106.28,224.9,53.25,6,2,1,1
+A_Original_S4,SHORT,8,-953.03,-119.13,1004.5,148.74,2,2,4,2
+B_Bullish_LONG_Pullback,LONG,27,-2823.82,-104.59,109.6,112.48,14,8,5,1
+C_Bearish_SHORT_Breakout,SHORT,16,-1741.41,-108.84,278.2,103.1,8,5,3,1
+D_Adaptive_Combined,LONG,24,-2589.45,-107.89,111.5,99.75,14,5,5,1
+D_Adaptive_Combined,SHORT,17,-1869.0,-109.94,256.9,100.22,8,6,3,1

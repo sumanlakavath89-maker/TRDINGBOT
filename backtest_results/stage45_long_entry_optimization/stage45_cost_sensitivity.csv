@@ -1,0 +1,10 @@
+model,cost_mult,cost_status,experiment,long_trades,long_wins,long_losses,long_wr_pct,long_gross_pnl,long_net_pnl,long_pf,long_avg_r,exhausted_cnt,exhausted_abs_loss,short_trades,short_net_pnl,overall_trades,overall_net_pnl,overall_pf,max_dd_pct
+SHORT_Only_Bench,1.0,ESTIMATED,SHORT_Only_Bench,0,0,0,0.0,0.0,0.0,0.0,0.0,0,0.0,27,1163.66,27,1163.66,1.668,2.94
+SHORT_Only_Bench,1.5,ESTIMATED,SHORT_Only_Bench,0,0,0,0.0,0.0,0.0,0.0,0.0,0,0.0,27,920.68,27,920.68,1.517,3.1
+SHORT_Only_Bench,2.0,ESTIMATED,SHORT_Only_Bench,0,0,0,0.0,0.0,0.0,0.0,0.0,0,0.0,27,701.2,27,701.2,1.386,3.29
+H_Combined_Validated,1.0,ESTIMATED,H_Combined_Validated,9,6,3,66.67,1231.8,1062.82,4.399,1.16,1,101.37,0,0.0,9,1062.82,4.399,1.42
+H_Combined_Validated,1.5,ESTIMATED,H_Combined_Validated,9,6,3,66.67,1124.44,892.07,3.831,0.977,1,101.96,0,0.0,9,892.07,3.831,1.4
+H_Combined_Validated,2.0,ESTIMATED,H_Combined_Validated,9,6,3,66.67,1036.1,749.36,3.361,0.824,1,102.49,0,0.0,9,749.36,3.361,1.37
+H_Combined_Validated_COMB,1.0,ESTIMATED,H_Combined_Validated_COMB,8,6,2,75.0,1362.87,1203.35,6.899,1.434,1,101.37,27,1200.92,35,2404.27,2.22,2.71
+H_Combined_Validated_COMB,1.5,ESTIMATED,H_Combined_Validated_COMB,8,6,2,75.0,1239.45,1021.76,5.972,1.231,1,101.96,27,947.43,35,1969.19,1.982,2.76
+H_Combined_Validated_COMB,2.0,ESTIMATED,H_Combined_Validated_COMB,8,6,2,75.0,1137.92,871.17,5.211,1.06,1,102.49,27,720.64,35,1591.81,1.781,2.8

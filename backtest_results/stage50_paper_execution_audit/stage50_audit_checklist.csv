@@ -1,0 +1,11 @@
+item,status,detail
+1. 00:15 IST Daemon Scheduler Registered,PASS_WITH_NOTE,task-1532 cron (15 0 * * *) active; first wall-clock trigger pending 00:15 IST; OS Task Scheduler helper available.
+2. CoinDCX API & Closed 1H Fetch,PASS,"Live fetch added 15:00 UTC closed bar; total=14968, end=2026-12-15 15:00:00+00:00."
+3. No Duplicate Candles or Trades,PASS,"duplicate_timestamps=0, gap_count=0, signals=18."
+4. State Persistence Across Restarts,PASS,"last_processed_ts=1797346800.0, paper_only=True."
+5. LONG Model B & Original SHORT Locked,PASS,Verified by Stage 46/47/49 unit tests and signal rejection log (10 SHORT ema20_pullback rejected).
+"6. SL/TP (3R), Risk (0.5%), Fees, Funding, MTM",PASS,"TP_RR=3.0, MTM=20039.67 (match=True)."
+7. Daily Loss Limit & Safety Alerts,PASS,Verified in isolated Stage 49/50 unit tests without polluting Stage 49 logs.
+8. Execution Logs & Daily/Weekly/Monthly Reports,PASS,"logs=5, daily=8, weekly=2, monthly=1."
+9. API Failure & Missing Candle Tests,PASS,Tested via isolated monkeypatch tests in test_stage50_audit.py.
+10. Full Pytest Suite,PENDING_RUN,Executed right after audit script.

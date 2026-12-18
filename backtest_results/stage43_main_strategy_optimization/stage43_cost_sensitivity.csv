@@ -1,0 +1,4 @@
+cost_mult,cost_status,experiment,long_trades,long_wins,long_losses,long_wr_pct,long_gross_pnl,long_net_pnl,long_pf,long_avg_r,exhausted_cnt,exhausted_abs_loss,short_trades,short_net_pnl,overall_trades,overall_net_pnl,overall_pf,max_dd_pct,base_fee_est,gst_18pct_est,total_fee_est,slippage_est,funding_est,total_costs_est
+1.0,ESTIMATED,L0_Stage42_Control,38,12,26,31.58,778.11,29.82,1.011,0.015,5,533.27,27,1168.63,65,1198.45,1.266,3.6,362.91,65.32,428.23,362.84,299.57,1090.64
+1.5,ESTIMATED,L0_Stage42_Control,38,12,26,31.58,704.61,-314.57,0.886,-0.077,5,536.57,27,911.42,65,596.85,1.132,4.21,497.01,89.46,586.47,497.0,422.34,1505.81
+2.0,ESTIMATED,L0_Stage42_Control,38,12,26,31.58,645.49,-600.86,0.782,-0.155,5,539.8,27,684.35,65,83.49,1.018,4.96,610.96,109.97,720.93,610.99,532.32,1864.24

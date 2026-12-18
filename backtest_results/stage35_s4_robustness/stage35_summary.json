@@ -1,0 +1,304 @@
+{
+  "summary": [
+    {
+      "pair": "B-BTC_USDT",
+      "trades": 87,
+      "wins": 33,
+      "losses": 54,
+      "win_rate_pct": 37.93,
+      "gross_pnl": 1045.35,
+      "fees": 408.65,
+      "slippage": 346.31,
+      "funding": 350.03,
+      "net_pnl": -59.64,
+      "profit_factor": 0.989,
+      "expectancy": -0.69,
+      "max_dd_pct": 5.12,
+      "avg_mae_r": 0.922,
+      "avg_mfe_r": 1.228
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "trades": 75,
+      "wins": 29,
+      "losses": 46,
+      "win_rate_pct": 38.67,
+      "gross_pnl": 1299.75,
+      "fees": 231.21,
+      "slippage": 195.94,
+      "funding": 228.32,
+      "net_pnl": 644.28,
+      "profit_factor": 1.139,
+      "expectancy": 8.59,
+      "max_dd_pct": 5.7,
+      "avg_mae_r": 0.869,
+      "avg_mfe_r": 1.293
+    }
+  ],
+  "cost_sensitivity": [
+    {
+      "pair": "B-BTC_USDT",
+      "scenario": "Best_Case_MakerEntry_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 87,
+      "win_rate_pct": 37.93,
+      "gross_pnl": 1122.24,
+      "fees": 303.82,
+      "slippage": 183.9,
+      "funding": 363.02,
+      "net_pnl": 271.49,
+      "return_pct": 1.36,
+      "profit_factor": 1.049,
+      "max_dd_pct": 4.39
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "scenario": "Baseline_1_0x_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 87,
+      "win_rate_pct": 37.93,
+      "gross_pnl": 1045.35,
+      "fees": 408.65,
+      "slippage": 346.31,
+      "funding": 350.03,
+      "net_pnl": -59.64,
+      "return_pct": -0.3,
+      "profit_factor": 0.989,
+      "max_dd_pct": 5.12
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "scenario": "Stress_1_5x_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 87,
+      "win_rate_pct": 37.93,
+      "gross_pnl": 956.88,
+      "fees": 569.26,
+      "slippage": 482.43,
+      "funding": 500.81,
+      "net_pnl": -595.62,
+      "return_pct": -2.98,
+      "profit_factor": 0.892,
+      "max_dd_pct": 6.87
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "scenario": "Stress_2_0x_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 87,
+      "win_rate_pct": 37.93,
+      "gross_pnl": 883.27,
+      "fees": 709.74,
+      "slippage": 601.48,
+      "funding": 639.08,
+      "net_pnl": -1067.03,
+      "return_pct": -5.34,
+      "profit_factor": 0.808,
+      "max_dd_pct": 8.89
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "scenario": "Worst_Case_2_5x_3xF_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 87,
+      "win_rate_pct": 37.93,
+      "gross_pnl": 815.16,
+      "fees": 830.73,
+      "slippage": 704.01,
+      "funding": 916.5,
+      "net_pnl": -1636.08,
+      "return_pct": -8.18,
+      "profit_factor": 0.712,
+      "max_dd_pct": 11.36
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "scenario": "Best_Case_MakerEntry_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 75,
+      "win_rate_pct": 38.67,
+      "gross_pnl": 1336.82,
+      "fees": 167.5,
+      "slippage": 101.39,
+      "funding": 233.68,
+      "net_pnl": 834.24,
+      "return_pct": 4.17,
+      "profit_factor": 1.179,
+      "max_dd_pct": 5.52
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "scenario": "Baseline_1_0x_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 75,
+      "win_rate_pct": 38.67,
+      "gross_pnl": 1299.75,
+      "fees": 231.21,
+      "slippage": 195.94,
+      "funding": 228.32,
+      "net_pnl": 644.28,
+      "return_pct": 3.22,
+      "profit_factor": 1.139,
+      "max_dd_pct": 5.7
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "scenario": "Stress_1_5x_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 75,
+      "win_rate_pct": 38.67,
+      "gross_pnl": 1252.96,
+      "fees": 331.79,
+      "slippage": 281.18,
+      "funding": 332.08,
+      "net_pnl": 307.92,
+      "return_pct": 1.54,
+      "profit_factor": 1.066,
+      "max_dd_pct": 6.25
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "scenario": "Stress_2_0x_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 75,
+      "win_rate_pct": 38.67,
+      "gross_pnl": 1210.05,
+      "fees": 424.19,
+      "slippage": 359.49,
+      "funding": 429.93,
+      "net_pnl": -3.56,
+      "return_pct": -0.02,
+      "profit_factor": 0.999,
+      "max_dd_pct": 6.88
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "scenario": "Worst_Case_2_5x_3xF_EST",
+      "cost_status": "ESTIMATED",
+      "trades": 75,
+      "win_rate_pct": 38.67,
+      "gross_pnl": 1167.82,
+      "fees": 508.2,
+      "slippage": 430.68,
+      "funding": 625.44,
+      "net_pnl": -396.5,
+      "return_pct": -1.98,
+      "profit_factor": 0.917,
+      "max_dd_pct": 8.05
+    }
+  ],
+  "walkforward": [
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2025Q2",
+      "trades": 10,
+      "win_rate_pct": 30.0,
+      "net_pnl": -230.22,
+      "profit_factor": 0.681
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2025Q3",
+      "trades": 8,
+      "win_rate_pct": 25.0,
+      "net_pnl": -278.6,
+      "profit_factor": 0.514
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2025Q4",
+      "trades": 19,
+      "win_rate_pct": 36.84,
+      "net_pnl": -106.41,
+      "profit_factor": 0.913
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2026Q1",
+      "trades": 16,
+      "win_rate_pct": 37.5,
+      "net_pnl": 6.78,
+      "profit_factor": 1.007
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2026Q2",
+      "trades": 11,
+      "win_rate_pct": 54.55,
+      "net_pnl": 436.78,
+      "profit_factor": 1.801
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2026Q3",
+      "trades": 12,
+      "win_rate_pct": 33.33,
+      "net_pnl": -169.44,
+      "profit_factor": 0.792
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "window": "2026Q4",
+      "trades": 11,
+      "win_rate_pct": 45.45,
+      "net_pnl": 281.46,
+      "profit_factor": 1.472
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2025Q2",
+      "trades": 6,
+      "win_rate_pct": 33.33,
+      "net_pnl": 48.17,
+      "profit_factor": 1.152
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2025Q3",
+      "trades": 8,
+      "win_rate_pct": 62.5,
+      "net_pnl": 600.64,
+      "profit_factor": 2.842
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2025Q4",
+      "trades": 10,
+      "win_rate_pct": 30.0,
+      "net_pnl": -94.75,
+      "profit_factor": 0.853
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2026Q1",
+      "trades": 16,
+      "win_rate_pct": 37.5,
+      "net_pnl": 66.67,
+      "profit_factor": 1.063
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2026Q2",
+      "trades": 15,
+      "win_rate_pct": 26.67,
+      "net_pnl": -438.48,
+      "profit_factor": 0.621
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2026Q3",
+      "trades": 14,
+      "win_rate_pct": 35.71,
+      "net_pnl": -75.07,
+      "profit_factor": 0.92
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "window": "2026Q4",
+      "trades": 6,
+      "win_rate_pct": 66.67,
+      "net_pnl": 537.1,
+      "profit_factor": 3.644
+    }
+  ]
+}

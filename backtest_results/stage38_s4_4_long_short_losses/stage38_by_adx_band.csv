@@ -1,0 +1,19 @@
+config,side,adx_band,trades,wins,losses,win_rate_pct,net_pnl,pf,avg_r,avg_hold_hrs,avg_mfe_r,funding
+A_Original_S4,LONG,20-25 (Weak),4,1,3,25.0,-77.67,0.749,-0.186,38.8,1.275,9.74
+A_Original_S4,LONG,25-35 (Moderate),2,1,1,50.0,93.09,1.84,0.47,275.0,1.814,25.41
+A_Original_S4,LONG,35+ (Strong),6,1,5,16.67,-290.62,0.458,-0.486,498.5,1.29,74.55
+A_Original_S4,SHORT,20-25 (Weak),2,0,2,0.0,-221.97,0.0,-1.111,303.5,1.648,22.13
+A_Original_S4,SHORT,25-35 (Moderate),2,1,1,50.0,141.99,2.317,0.736,170.5,1.972,14.8
+A_Original_S4,SHORT,35+ (Strong),10,5,5,50.0,722.72,2.16,0.731,880.0,2.284,160.2
+B_Bullish_LONG_Pullback,LONG,20-25 (Weak),16,7,9,43.75,774.58,1.838,0.483,56.5,1.856,59.32
+B_Bullish_LONG_Pullback,LONG,25-35 (Moderate),10,1,9,10.0,-676.32,0.271,-0.668,58.4,0.723,25.12
+B_Bullish_LONG_Pullback,LONG,35+ (Strong),10,1,9,10.0,-725.53,0.253,-0.721,358.3,1.123,103.56
+C_Bearish_SHORT_Breakout,SHORT,20-25 (Weak),6,3,3,50.0,439.52,2.349,0.736,183.8,2.139,34.03
+C_Bearish_SHORT_Breakout,SHORT,25-35 (Moderate),10,5,5,50.0,756.95,2.436,0.743,99.4,1.999,37.8
+C_Bearish_SHORT_Breakout,SHORT,35+ (Strong),11,3,8,27.27,-32.81,0.963,-0.028,368.3,1.267,82.31
+D_Adaptive_Combined,LONG,20-25 (Weak),15,7,8,46.67,905.47,2.072,0.586,55.7,1.94,55.09
+D_Adaptive_Combined,LONG,25-35 (Moderate),8,1,7,12.5,-491.5,0.344,-0.574,46.2,0.672,16.06
+D_Adaptive_Combined,LONG,35+ (Strong),10,1,9,10.0,-750.84,0.246,-0.721,358.3,1.123,105.12
+D_Adaptive_Combined,SHORT,20-25 (Weak),8,3,5,37.5,234.86,1.434,0.302,110.8,1.709,28.75
+D_Adaptive_Combined,SHORT,25-35 (Moderate),11,5,6,45.45,657.76,2.027,0.585,90.8,1.86,38.57
+D_Adaptive_Combined,SHORT,35+ (Strong),9,3,6,33.33,170.26,1.248,0.192,400.4,1.477,73.96

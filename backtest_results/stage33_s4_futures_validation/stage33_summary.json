@@ -1,0 +1,122 @@
+{
+  "initial_capital": 20000.0,
+  "anomaly_investigation": {
+    "btc_v2_trades": 46,
+    "btc_v3_trades": 12,
+    "btc_v2_blocked_signals": 963,
+    "btc_v3_blocked_signals": 1005,
+    "first_divergence_trade_index": 5,
+    "v2_div_trade": {
+      "opened_at": 1769886000.0,
+      "closed_at": 1776434400.0,
+      "reason": "breakeven",
+      "hold_hrs": 1819.0,
+      "pnl": -28.841977734740194
+    },
+    "v3_div_trade": {
+      "opened_at": 1769886000.0,
+      "closed_at": 1789981200.0,
+      "reason": "stop",
+      "hold_hrs": 5582.0,
+      "pnl": -183.682489128646
+    }
+  },
+  "exit_comparison": [
+    {
+      "pair": "B-BTC_USDT",
+      "variant": "V1_1to2_BE18",
+      "trades": 46,
+      "wins": 20,
+      "losses": 26,
+      "breakeven_exits": 0,
+      "win_rate_pct": 43.48,
+      "gross_pnl": 1308.19,
+      "net_pnl": 722.44,
+      "profit_factor": 1.26,
+      "max_dd_pct": 3.77,
+      "max_uw_trades": 22,
+      "avg_hold_hrs": 152.72,
+      "blocked_signals_while_open": 961
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "variant": "V2_1to3_BE25",
+      "trades": 46,
+      "wins": 12,
+      "losses": 34,
+      "breakeven_exits": 3,
+      "win_rate_pct": 26.09,
+      "gross_pnl": 461.9,
+      "net_pnl": -213.54,
+      "profit_factor": 0.935,
+      "max_dd_pct": 7.61,
+      "max_uw_trades": 25,
+      "avg_hold_hrs": 149.3,
+      "blocked_signals_while_open": 963
+    },
+    {
+      "pair": "B-BTC_USDT",
+      "variant": "V3_1to3_NoBE",
+      "trades": 12,
+      "wins": 5,
+      "losses": 7,
+      "breakeven_exits": 0,
+      "win_rate_pct": 41.67,
+      "gross_pnl": 749.4,
+      "net_pnl": 525.97,
+      "profit_factor": 1.646,
+      "max_dd_pct": 2.95,
+      "max_uw_trades": 7,
+      "avg_hold_hrs": 637.92,
+      "blocked_signals_while_open": 1005
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "variant": "V1_1to2_BE18",
+      "trades": 50,
+      "wins": 19,
+      "losses": 31,
+      "breakeven_exits": 0,
+      "win_rate_pct": 38.0,
+      "gross_pnl": 640.0,
+      "net_pnl": 189.47,
+      "profit_factor": 1.06,
+      "max_dd_pct": 5.7,
+      "max_uw_trades": 42,
+      "avg_hold_hrs": 136.24,
+      "blocked_signals_while_open": 926
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "variant": "V2_1to3_BE25",
+      "trades": 42,
+      "wins": 13,
+      "losses": 29,
+      "breakeven_exits": 0,
+      "win_rate_pct": 30.95,
+      "gross_pnl": 942.69,
+      "net_pnl": 545.15,
+      "profit_factor": 1.181,
+      "max_dd_pct": 6.26,
+      "max_uw_trades": 36,
+      "avg_hold_hrs": 151.02,
+      "blocked_signals_while_open": 939
+    },
+    {
+      "pair": "B-ETH_USDT",
+      "variant": "V3_1to3_NoBE",
+      "trades": 42,
+      "wins": 13,
+      "losses": 29,
+      "breakeven_exits": 0,
+      "win_rate_pct": 30.95,
+      "gross_pnl": 942.69,
+      "net_pnl": 545.15,
+      "profit_factor": 1.181,
+      "max_dd_pct": 6.26,
+      "max_uw_trades": 36,
+      "avg_hold_hrs": 151.02,
+      "blocked_signals_while_open": 939
+    }
+  ]
+}

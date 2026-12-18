@@ -1,0 +1,3 @@
+pair,trades,wins,losses,win_rate_pct,gross_pnl,fees,slippage,funding,net_pnl,profit_factor,expectancy,max_dd_pct,avg_mae_r,avg_mfe_r
+B-BTC_USDT,87,33,54,37.93,1045.35,408.65,346.31,350.03,-59.64,0.989,-0.69,5.12,0.922,1.228
+B-ETH_USDT,75,29,46,38.67,1299.75,231.21,195.94,228.32,644.28,1.139,8.59,5.7,0.869,1.293

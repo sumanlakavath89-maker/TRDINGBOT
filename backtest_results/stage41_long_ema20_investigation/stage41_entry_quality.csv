@@ -1,0 +1,5 @@
+,ema20_dist_pct,ema20_dist_pct,ema20_dist_atr,ema20_dist_atr,pullback_depth_atr,pullback_depth_atr,ema20_50_spread_1h_pct,ema20_50_spread_1h_pct,candle_body_pct,candle_body_pct,candle_body_ratio,candle_body_ratio,upper_wick_ratio,upper_wick_ratio,lower_wick_ratio,lower_wick_ratio,candle_range_atr,candle_range_atr,vol_ratio_sma20,vol_ratio_sma20,sl_dist_pct,sl_dist_pct,h4_ema50_200_sep_pct,h4_ema50_200_sep_pct,h4_ema50_slope_5b_pct,h4_ema50_slope_5b_pct,h4_px_above_ema50_pct,h4_px_above_ema50_pct
+,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median,mean,median
+outcome,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+LOSS,0.714,0.422,1.185,0.592,0.723,0.464,0.846,0.755,0.286,0.273,0.387,0.336,0.284,0.265,0.329,0.322,1.123,1.034,1.182,0.936,2.318,2.032,3.679,3.646,0.713,0.628,3.727,3.38
+WIN,0.625,0.335,1.18,0.469,0.71,0.375,0.49,0.423,0.341,0.244,0.576,0.629,0.111,0.104,0.313,0.213,0.959,0.809,1.056,1.248,1.966,1.766,3.329,3.915,0.485,0.328,2.44,1.193

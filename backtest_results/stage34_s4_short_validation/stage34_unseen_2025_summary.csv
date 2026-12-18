@@ -1,0 +1,5 @@
+period_label,pair,trades,wins,losses,breakeven_exits,win_rate_pct,gross_pnl,fees,slippage,funding,net_pnl,profit_factor,expectancy,avg_win,avg_loss,max_dd_pct,max_uw_trades,avg_hold_hrs,avg_mae_r,avg_mfe_r,avg_mae_usd,avg_mfe_usd
+PRIMARY_2026,B-BTC_USDT,46,20,26,0,43.48,1308.19,216.26,183.27,186.22,722.44,1.26,15.71,174.84,-106.7,3.77,22,152.72,0.902,1.298,82.88,121.31
+PRIMARY_2026,B-ETH_USDT,50,19,31,0,38.0,640.0,162.77,137.94,149.82,189.47,1.06,3.79,177.49,-102.67,5.7,42,136.24,0.907,1.271,84.35,118.06
+UNSEEN_2025,B-BTC_USDT,30,10,20,1,33.33,55.81,136.52,115.7,139.18,-335.59,0.833,-11.19,166.9,-100.23,3.68,29,144.03,0.948,1.171,85.93,105.4
+UNSEEN_2025,B-ETH_USDT,22,10,12,2,45.45,944.8,59.08,50.07,62.53,773.12,1.725,35.14,184.01,-88.91,1.56,5,204.77,0.765,1.431,74.47,139.2

@@ -1,0 +1,2 @@
+side,entry,sl,tp,tp_rr_ratio,qty,risk_usdt,last_close,gross_unrealized,entry_exit_fees_est,entry_exit_slip_est,funding_est,recomputed_mtm_equity,reported_mtm_equity,mtm_exact_match
+SHORT,46304.68,48928.34,38433.7,3.0,0.03666410871220945,100.0,45062.89,45.53,1.98,1.67,2.21,20039.67,20039.67,True

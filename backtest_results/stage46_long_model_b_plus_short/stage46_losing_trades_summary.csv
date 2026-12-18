@@ -1,0 +1,10 @@
+side,loss_category,losses,net_loss,avg_hold_hrs,avg_mfe_r
+LONG,exhausted_trend_adx_ge25,4,-431.29,108.5,0.44425000000000003
+LONG,high_mfe_reversal_ge1_5r,3,-331.15,71.66666666666667,2.02
+LONG,immediate_failed_pullback_lt0_5r,3,-319.53,22.666666666666668,0.4043333333333334
+LONG,mid_move_reversal_0_5_1_0r,1,-110.94,10.0,0.565
+LONG,trend_reversal_ge1_0r,1,-110.28,99.0,1.298
+SHORT,exhausted_trend_adx_ge25,11,-1193.18,146.0,0.4173636363636364
+SHORT,high_mfe_reversal_ge1_5r,2,-231.23000000000002,324.5,2.1705
+SHORT,immediate_failed_pullback_lt0_5r,2,-216.38,178.5,0.2155
+SHORT,trend_reversal_ge1_0r,1,-144.94,1839.0,1.284

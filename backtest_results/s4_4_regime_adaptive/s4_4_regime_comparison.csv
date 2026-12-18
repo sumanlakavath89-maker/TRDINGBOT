@@ -1,0 +1,9 @@
+config,regime,side,trades,wins,net_pnl
+A_Original_S4,Bearish,SHORT,8,4,540.17
+A_Original_S4,Bullish,LONG,9,2,-270.5
+A_Original_S4,Sideways,LONG,3,1,-4.700000000000003
+A_Original_S4,Sideways,SHORT,6,2,102.57
+B_Bullish_LONG_Pullback,Bullish,LONG,36,9,-627.27
+C_Bearish_SHORT_Breakout,Bearish,SHORT,27,11,1163.6599999999999
+D_Adaptive_Combined,Bearish,SHORT,28,11,1062.8799999999999
+D_Adaptive_Combined,Bullish,LONG,33,9,-336.87

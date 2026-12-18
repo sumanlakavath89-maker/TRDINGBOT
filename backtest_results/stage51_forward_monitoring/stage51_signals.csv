@@ -1,0 +1,19 @@
+ts_utc,raw_signal,entry_type,regime,adx14,h4_sep_pct,status
+2026-12-10 17:00,SHORT,ema20_pullback,Bearish,26.56,-16.3,rejected_bearish_SHORT_ema20_pullback
+2026-12-11 07:00,SHORT,breakout_volume,Bearish,34.91,-16.36,executed
+2026-12-11 12:00,SHORT,ema20_pullback,Bearish,34.33,-16.35,rejected_bearish_SHORT_ema20_pullback
+2026-12-11 13:00,SHORT,ema20_pullback,Bearish,34.29,-16.35,rejected_bearish_SHORT_ema20_pullback
+2026-12-11 14:00,SHORT,breakout_volume,Bearish,35.7,-16.35,blocked_open_position_or_same_bar
+2026-12-11 18:00,SHORT,ema20_pullback,Bearish,35.49,-16.36,rejected_bearish_SHORT_ema20_pullback
+2026-12-11 19:00,SHORT,ema20_pullback,Bearish,35.57,-16.36,rejected_bearish_SHORT_ema20_pullback
+2026-12-11 20:00,SHORT,ema20_pullback,Bearish,35.85,-16.36,rejected_bearish_SHORT_ema20_pullback
+2026-12-14 14:00,SHORT,breakout_volume,Bearish,23.36,-15.19,blocked_open_position_or_same_bar
+2026-12-14 16:00,SHORT,ema20_pullback,Bearish,22.1,-15.14,rejected_bearish_SHORT_ema20_pullback
+2026-12-14 17:00,SHORT,ema20_pullback,Bearish,21.76,-15.14,rejected_bearish_SHORT_ema20_pullback
+2026-12-14 21:00,SHORT,breakout_volume,Bearish,22.52,-15.1,blocked_open_position_or_same_bar
+2026-12-14 22:00,SHORT,breakout_volume,Bearish,25.3,-15.1,blocked_open_position_or_same_bar
+2026-12-15 04:00,SHORT,breakout_volume,Bearish,39.92,-15.14,blocked_open_position_or_same_bar
+2026-12-15 05:00,SHORT,breakout_volume,Bearish,42.49,-15.14,blocked_open_position_or_same_bar
+2026-12-15 06:00,SHORT,breakout_volume,Bearish,45.23,-15.14,blocked_open_position_or_same_bar
+2026-12-15 14:00,SHORT,ema20_pullback,Bearish,38.74,-15.24,rejected_bearish_SHORT_ema20_pullback
+2026-12-15 15:00,SHORT,ema20_pullback,Bearish,37.85,-15.27,rejected_bearish_SHORT_ema20_pullback

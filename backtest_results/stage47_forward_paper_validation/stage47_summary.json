@@ -1,0 +1,40 @@
+{
+  "paper_only": true,
+  "forward_start_utc": "2026-12-08 05:00",
+  "forward_end_utc": "2026-12-15 14:00",
+  "calendar_days_observed": 7.38,
+  "target_days": 60,
+  "closed_trades": 0,
+  "target_trades": 30,
+  "mtm_final_equity": 20039.67,
+  "max_dd_pct": 0.54,
+  "open_position": {
+    "opened_at": 1796972400.0,
+    "side": "SHORT",
+    "entry": 46304.68,
+    "stop": 48928.33901090017,
+    "tp": 38433.70296729949,
+    "r_dist": 2623.65901090017,
+    "qty": 0.03666410871220945,
+    "risk_usdt": 100.0,
+    "mae_px": 2440.4400000000023,
+    "mfe_px": 2629.6800000000003,
+    "ef": 1.0016546946284017,
+    "es": 0.8488599107020355
+  },
+  "signal_counts": {
+    "rejected_bearish_SHORT_ema20_pullback": 9,
+    "blocked_open_position_or_same_bar": 7,
+    "executed": 1
+  },
+  "classification": "B. Needs more observation",
+  "costs": {
+    "cost_status": "ESTIMATED",
+    "closed_trades": 0,
+    "base_fee_est": 0.0,
+    "gst_18pct_est": 0.0,
+    "slippage_est": 0.0,
+    "funding_est": 0.0,
+    "net_pnl": 0.0
+  }
+}

@@ -1,0 +1,5 @@
+pair,side,trades,wins,win_rate_pct,net_pnl,profit_factor,avg_hold_hrs
+B-BTC_USDT,LONG,15,4,26.67,-220.95,0.81,201.2
+B-BTC_USDT,SHORT,16,6,37.5,430.48,1.373,635.56
+B-ETH_USDT,LONG,38,11,28.95,191.94,1.068,174.92
+B-ETH_USDT,SHORT,29,9,31.03,428.05,1.205,175.34

@@ -1,0 +1,5 @@
+pair,side,trades,wins,losses,win_rate_pct,gross_pnl,fees,slippage,funding,net_pnl,profit_factor,expectancy,max_dd_pct,avg_mae_r,avg_mfe_r
+B-BTC_USDT,LONG,43,16,27,37.21,467.82,227.38,192.69,167.34,-119.58,0.956,-2.78,3.09,0.933,1.196
+B-BTC_USDT,SHORT,44,17,27,38.64,577.53,181.27,153.62,182.7,59.94,1.022,1.36,4.0,0.911,1.258
+B-ETH_USDT,LONG,36,14,22,38.89,652.3,115.36,97.77,124.33,314.84,1.141,8.75,4.91,0.838,1.302
+B-ETH_USDT,SHORT,39,15,24,38.46,647.45,115.84,98.17,103.99,329.44,1.136,8.45,4.63,0.897,1.284

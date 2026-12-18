@@ -31,10 +31,10 @@ TERMINAL_CSS = """
         padding-top: 1.1rem;
     }
     .sidebar-brand {
-        padding: 4px 6px 12px 6px;
+        padding: 4px 16px 12px 16px;
         border-left: 3px solid #F0B90B;
-        padding-left: 12px;
         margin-bottom: 10px;
+        text-align: left;
     }
     .sidebar-brand-title {
         color: #FFFFFF;
@@ -57,43 +57,63 @@ TERMINAL_CSS = """
         margin: 10px 0 12px 0;
         border: none;
     }
-    section[data-testid="stSidebar"] div[role="radiogroup"] {
-        gap: 4px;
+    section[data-testid="stSidebar"] div[data-testid="stVerticalBlock"] {
+        gap: 0.22rem;
     }
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label {
-        width: 100%;
-        margin: 0 !important;
-        padding: 8px 12px !important;
-        border-radius: 6px;
-        border-left: 3px solid transparent;
-        color: #94A3B8 !important;
-        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
-        cursor: pointer;
+    section[data-testid="stSidebar"] div[data-testid="stButton"],
+    section[data-testid="stSidebar"] div[data-testid="stButton"] > div {
+        width: 100% !important;
     }
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label > div:first-child {
-        display: none !important;
-    }
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label p {
-        font-size: 0.88rem !important;
-        font-weight: 500 !important;
-        color: inherit !important;
-        margin: 0 !important;
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        border-radius: 8px !important;
+        padding: 0.48rem 16px 0.48rem 18px !important;
+        min-height: 2.35rem !important;
+        font-size: 0.875rem !important;
         letter-spacing: 0.01em;
+        transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label:hover {
-        background-color: rgba(240, 185, 11, 0.08);
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button > div,
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+    }
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button p {
+        width: 100% !important;
+        margin: 0 !important;
+        text-align: left !important;
+        font-size: 0.875rem !important;
+        line-height: 1.3 !important;
+    }
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button[kind="secondary"] {
+        background-color: transparent !important;
+        border: 1px solid transparent !important;
+        color: #94A3B8 !important;
+        font-weight: 500 !important;
+    }
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button[kind="secondary"]:hover {
+        background-color: rgba(255, 255, 255, 0.06) !important;
+        border: 1px solid transparent !important;
         color: #F8FAFC !important;
     }
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked),
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] {
-        background-color: rgba(240, 185, 11, 0.14);
-        border-left: 3px solid #F0B90B;
-        color: #FFFFFF !important;
-    }
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label:has(input:checked) p,
-    section[data-testid="stSidebar"] div[role="radiogroup"] > label[data-checked="true"] p {
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button[kind="primary"] {
+        background-color: #1A2336 !important;
+        border: 1px solid rgba(240, 185, 11, 0.35) !important;
         color: #FFFFFF !important;
         font-weight: 600 !important;
+    }
+    section[data-testid="stSidebar"] div[data-testid="stButton"] button[kind="primary"]:hover {
+        background-color: #1F2A40 !important;
+        border: 1px solid rgba(240, 185, 11, 0.5) !important;
+        color: #FFFFFF !important;
     }
     .sidebar-footer {
         background: rgba(15, 22, 36, 0.75);

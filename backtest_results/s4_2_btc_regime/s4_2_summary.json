@@ -1,0 +1,80 @@
+{
+  "standalone_long": {
+    "trades": 23,
+    "wins": 7,
+    "losses": 16,
+    "win_rate_pct": 30.43,
+    "gross_pnl": 401.7,
+    "fees": 102.47,
+    "slippage": 86.86,
+    "funding": 217.38,
+    "net_pnl": -4.96,
+    "pf": 0.997,
+    "expectancy": -0.22,
+    "avg_r": 0.004,
+    "max_dd_pct": 4.01,
+    "avg_hold_hrs": 354.1,
+    "avg_sl_pct": 3.464,
+    "avg_mae_r": 0.948,
+    "avg_mfe_r": 1.456
+  },
+  "standalone_short": {
+    "trades": 16,
+    "wins": 5,
+    "losses": 11,
+    "win_rate_pct": 31.25,
+    "gross_pnl": 402.66,
+    "fees": 46.8,
+    "slippage": 39.67,
+    "funding": 224.88,
+    "net_pnl": 91.28,
+    "pf": 1.076,
+    "expectancy": 5.7,
+    "avg_r": 0.064,
+    "max_dd_pct": 3.87,
+    "avg_hold_hrs": 618.9,
+    "avg_sl_pct": 4.267,
+    "avg_mae_r": 0.844,
+    "avg_mfe_r": 1.49
+  },
+  "combined": {
+    "trades": 26,
+    "wins": 9,
+    "losses": 17,
+    "win_rate_pct": 34.62,
+    "gross_pnl": 885.39,
+    "fees": 114.21,
+    "slippage": 96.81,
+    "funding": 306.83,
+    "net_pnl": 367.54,
+    "pf": 1.192,
+    "expectancy": 14.14,
+    "avg_r": 0.148,
+    "max_dd_pct": 4.18,
+    "avg_hold_hrs": 517.1,
+    "avg_sl_pct": 3.411,
+    "avg_mae_r": 0.994,
+    "avg_mfe_r": 1.79
+  },
+  "macro_4h_regime_pct": {
+    "2025": {
+      "Bearish": 30.28,
+      "Bullish": 35.0,
+      "Sideways": 34.72
+    },
+    "2026": {
+      "Bearish": 38.98,
+      "Bullish": 27.02,
+      "Sideways": 34.0
+    }
+  },
+  "audit_s4_1_zero_cost": {
+    "comb_0x_trades": 26,
+    "comb_0x_gross_pnl": 999.88,
+    "comb_0x_avg_qty": 0.043186,
+    "comb_1x_trades": 26,
+    "comb_1x_gross_pnl": 885.39,
+    "comb_1x_avg_qty": 0.037752,
+    "explanation": "At 0x cost, ch_rate=(fee+slip)/100=0 in qty=(0.005*eq)/(r_dist+(entry+stop)*ch_rate), so no risk budget is reserved for charges; avg qty increases and post-win equity compounds higher, raising gross PnL from +885.39 USDT (1.0x) to +999.88 USDT (0.0x)."
+  }
+}

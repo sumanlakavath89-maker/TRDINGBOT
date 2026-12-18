@@ -1,0 +1,5 @@
+timing_mode,trades,wr_pct,net_pnl,pf,avg_r,max_dd_pct
+T1_Touch,43,32.56,144.0,1.048,0.039,4.22
+T2_Rejection,33,27.27,-338.39,0.862,-0.098,4.7
+T3_ConfirmClose,42,30.95,-8.45,0.997,0.004,3.37
+T4_BreakPullbackHigh,36,27.78,-376.36,0.859,-0.1,4.18

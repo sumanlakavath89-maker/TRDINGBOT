@@ -10,6 +10,7 @@ import risk
 import market_data
 import accounting
 import trading_config as tc
+import strategy_registry as sreg
 
 URL = market_data.URL
 
@@ -26,7 +27,7 @@ def close_trade(s, t, exit_price, reason):
     return accounting.close_paper_trade(s, t, exit_price, reason)
 
 
-def manage(s, breakeven_enabled=None):
+def manage(s, breakeven_enabled=None, breakeven_sides=("LONG", "SHORT")):
     """SL + TP management; breakeven move at +1.8R only when breakeven_enabled is True."""
     if breakeven_enabled is None:
         breakeven_enabled = bool(s.get("breakeven_enabled", True))
@@ -48,7 +49,7 @@ def manage(s, breakeven_enabled=None):
             if tp is not None and cur.high >= float(tp):
                 close_trade(s, t, float(tp), "take_profit")
                 continue
-            if breakeven_enabled and r_dist > 0 and cur.high >= entry + 1.8 * r_dist and stop < entry:
+            if breakeven_enabled and "LONG" in breakeven_sides and r_dist > 0 and cur.high >= entry + 1.8 * r_dist and stop < entry:
                 with db.conn() as c:
                     c.execute("UPDATE trades SET stop=? WHERE id=?", (entry, t["id"]))
         else:
@@ -59,7 +60,7 @@ def manage(s, breakeven_enabled=None):
             if tp is not None and cur.low <= float(tp):
                 close_trade(s, t, float(tp), "take_profit")
                 continue
-            if breakeven_enabled and r_dist > 0 and cur.low <= entry - 1.8 * r_dist and stop > entry:
+            if breakeven_enabled and "SHORT" in breakeven_sides and r_dist > 0 and cur.low <= entry - 1.8 * r_dist and stop > entry:
                 with db.conn() as c:
                     c.execute("UPDATE trades SET stop=? WHERE id=?", (entry, t["id"]))
 
@@ -100,8 +101,14 @@ def step(last_candle):
         # Stopped: prevent new entries and safely preserve existing paper positions
         return
 
-    manage(s, breakeven_enabled=cfg["breakeven_enabled"])
+    active_strat = sreg.get_active_strategy()
+    active_id = active_strat["id"]
+    if active_id == "macd_15m":
+        manage(s, breakeven_enabled=True, breakeven_sides=("LONG",))
+    else:
+        manage(s, breakeven_enabled=cfg["breakeven_enabled"])
     h1, h4 = candles(pair, "1h"), candles(pair, "4h")
+    m15 = candles(pair, "15m", limit=400) if active_id == "macd_15m" else None
 
     # Enforce daily loss limit emergency policy (flatten open positions, halt entries until next UTC day)
     cur_prices = {pair: float(h1.close.iloc[-1])}
@@ -114,7 +121,8 @@ def step(last_candle):
         db.log_event("WARNING", "risk", "Daily loss limit breached: flattened open paper positions and halted entries until next UTC day.")
         return
 
-    cid = h1.time.iloc[-2]
+    base_df = m15 if (active_id == "macd_15m" and m15 is not None) else h1
+    cid = base_df.time.iloc[-2]
     state_cid_key = f"last_candle_id_{pair}"
     persisted_cid = db.get_state().get(state_cid_key)
     if last_candle.get(pair) == cid or (persisted_cid is not None and persisted_cid == str(cid)):
@@ -126,7 +134,8 @@ def step(last_candle):
 
     h1_closed = h1.iloc[:-1]
     h4_closed = h4.iloc[:-1]
-    diag = tc.evaluate_fixed_strategy(h4_closed, h1_closed, s["adx_min"], s["vol_mult"])
+    m15_closed = m15.iloc[:-1] if m15 is not None else None
+    diag = sreg.evaluate_active_strategy(h4_closed, h1_closed, m15_closed=m15_closed, adx_min=s["adx_min"], vol_mult=s["vol_mult"])
     sig = diag["signal"]
     a = diag["atr_val"]
     why = diag["reason"]
@@ -151,8 +160,10 @@ def step(last_candle):
         db.log_event("WARNING", "risk", f"Blocked duplicate {sig} on {pair}: open {sig} position already exists.")
         return
 
-    entry = float(h1.close.iloc[-2])
-    stop, tp, dist = strategy.swing_stop_and_tp(h1_closed, sig, entry, a, rr=cfg["rr_ratio"])
+    entry_df = m15_closed if (active_id == "macd_15m" and m15_closed is not None) else h1_closed
+    entry = float(base_df.close.iloc[-2])
+    rr_ratio = float(active_strat.get("rr_ratio", cfg["rr_ratio"]))
+    stop, tp, dist = strategy.swing_stop_and_tp(entry_df, sig, entry, a, rr=rr_ratio)
     sizing_cfg = {
         **cfg,
         "paper_capital": float(s.get("futures_capital", cfg["paper_capital"])),

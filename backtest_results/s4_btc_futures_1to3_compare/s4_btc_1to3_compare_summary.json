@@ -1,0 +1,172 @@
+{
+  "pair": "B-BTC_USDT",
+  "market": "futures",
+  "cost_status": "ESTIMATED",
+  "results": [
+    {
+      "trades": 26,
+      "wins": 9,
+      "losses": 17,
+      "be_exits": 0,
+      "win_rate_pct": 34.62,
+      "gross_pnl": 885.39,
+      "fees": 114.21,
+      "slippage": 96.79,
+      "funding": 306.85,
+      "net_pnl": 367.53,
+      "return_pct": 1.84,
+      "final_equity": 20367.53,
+      "profit_factor": 1.192,
+      "max_dd_pct": 4.18,
+      "avg_hold_hrs": 517.08,
+      "exit_reasons": {
+        "stop": 17,
+        "take_profit": 9
+      },
+      "window": "Full (2025-05-06..2026-12-08)",
+      "variant": "1:3 No-BE",
+      "direction": {
+        "LONG": {
+          "trades": 12,
+          "wins": 3,
+          "net_pnl": -275.2
+        },
+        "SHORT": {
+          "trades": 14,
+          "wins": 6,
+          "net_pnl": 642.74
+        }
+      }
+    },
+    {
+      "trades": 74,
+      "wins": 19,
+      "losses": 55,
+      "be_exits": 7,
+      "win_rate_pct": 25.68,
+      "gross_pnl": 595.75,
+      "fees": 388.46,
+      "slippage": 329.2,
+      "funding": 377.26,
+      "net_pnl": -499.18,
+      "return_pct": -2.5,
+      "final_equity": 19500.82,
+      "profit_factor": 0.902,
+      "max_dd_pct": 8.21,
+      "avg_hold_hrs": 164.74,
+      "exit_reasons": {
+        "stop": 48,
+        "take_profit": 19,
+        "breakeven": 7
+      },
+      "window": "Full (2025-05-06..2026-12-08)",
+      "variant": "1:3 BE@+2.0R",
+      "direction": {
+        "LONG": {
+          "trades": 39,
+          "wins": 10,
+          "net_pnl": -285.27
+        },
+        "SHORT": {
+          "trades": 35,
+          "wins": 9,
+          "net_pnl": -213.91
+        }
+      }
+    },
+    {
+      "trades": 17,
+      "wins": 7,
+      "losses": 10,
+      "be_exits": 0,
+      "win_rate_pct": 41.18,
+      "gross_pnl": 898.72,
+      "fees": 81.1,
+      "slippage": 68.73,
+      "funding": 171.09,
+      "net_pnl": 577.79,
+      "return_pct": 2.89,
+      "final_equity": 20577.79,
+      "profit_factor": 1.511,
+      "max_dd_pct": 4.18,
+      "avg_hold_hrs": 488.76,
+      "exit_reasons": {
+        "stop": 10,
+        "take_profit": 7
+      },
+      "window": "365d (2025-12-08..2026-12-08)",
+      "variant": "1:3 No-BE",
+      "direction": {
+        "LONG": {
+          "trades": 5,
+          "wins": 1,
+          "net_pnl": -181.2
+        },
+        "SHORT": {
+          "trades": 12,
+          "wins": 6,
+          "net_pnl": 759.0
+        }
+      }
+    },
+    {
+      "trades": 55,
+      "wins": 14,
+      "losses": 41,
+      "be_exits": 5,
+      "win_rate_pct": 25.45,
+      "gross_pnl": 434.32,
+      "fees": 300.88,
+      "slippage": 254.98,
+      "funding": 238.24,
+      "net_pnl": -359.79,
+      "return_pct": -1.8,
+      "final_equity": 19640.21,
+      "profit_factor": 0.906,
+      "max_dd_pct": 8.21,
+      "avg_hold_hrs": 133.07,
+      "exit_reasons": {
+        "stop": 36,
+        "take_profit": 14,
+        "breakeven": 5
+      },
+      "window": "365d (2025-12-08..2026-12-08)",
+      "variant": "1:3 BE@+2.0R",
+      "direction": {
+        "LONG": {
+          "trades": 28,
+          "wins": 6,
+          "net_pnl": -615.67
+        },
+        "SHORT": {
+          "trades": 27,
+          "wins": 8,
+          "net_pnl": 255.88
+        }
+      }
+    }
+  ],
+  "cost_sensitivity_full": [
+    {
+      "mult": 1.0,
+      "nobe_net": 367.53,
+      "nobe_pf": 1.192,
+      "be2r_net": -499.18,
+      "be2r_pf": 0.902
+    },
+    {
+      "mult": 1.5,
+      "nobe_net": 96.08,
+      "nobe_pf": 1.048,
+      "be2r_net": -1020.6,
+      "be2r_pf": 0.802
+    },
+    {
+      "mult": 2.0,
+      "nobe_net": -152.52,
+      "nobe_pf": 0.926,
+      "be2r_net": -1471.74,
+      "be2r_pf": 0.717
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+experiment,long_trades,long_wins,long_losses,long_wr_pct,long_gross_pnl,long_net_pnl,long_pf,long_avg_r,exhausted_cnt,exhausted_abs_loss,short_trades,short_net_pnl,overall_trades,overall_net_pnl,overall_pf,max_dd_pct,long_fees,long_slip,long_fund,short_wr_pct,short_pf,short_fees,short_slip,short_fund
+Orig_S4_4_1to3_NoBE,33,9,24,27.27,204.5,-336.87,0.87,-0.091,13,1387.11,28,1062.88,61,726.01,1.163,4.1,197.63,167.5,176.27,39.29,1.569,108.37,91.84,141.28
+S41_ExpF_1to2_BE18,42,17,25,40.48,944.63,165.54,1.071,0.043,5,524.14,39,-86.56,81,78.98,1.016,4.49,356.33,301.97,120.82,35.9,0.966,132.62,112.33,141.78
+S42_ExpF_1to3_NoBE,38,12,26,31.58,778.11,29.82,1.011,0.015,5,533.27,27,1168.63,65,1198.45,1.266,3.6,326.83,276.92,144.54,40.74,1.669,101.4,85.92,155.03

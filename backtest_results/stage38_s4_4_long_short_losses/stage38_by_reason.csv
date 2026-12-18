@@ -1,0 +1,13 @@
+config,side,reason,trades,wins,losses,win_rate_pct,net_pnl,pf,avg_r,avg_hold_hrs,avg_mfe_r,funding
+A_Original_S4,LONG,stop,9,0,9,0.0,-956.49,0.0,-1.058,224.9,0.64,53.25
+A_Original_S4,LONG,take_profit,3,3,0,100.0,681.29,99.0,2.268,557.3,3.569,56.45
+A_Original_S4,SHORT,stop,8,0,8,0.0,-953.03,0.0,-1.184,1004.5,1.296,148.74
+A_Original_S4,SHORT,take_profit,6,6,0,100.0,1595.77,99.0,2.672,285.3,3.286,48.39
+B_Bullish_LONG_Pullback,LONG,stop,27,0,27,0.0,-2823.82,0.0,-1.041,109.6,0.672,112.48
+B_Bullish_LONG_Pullback,LONG,take_profit,9,9,0,100.0,2196.55,99.0,2.44,234.8,3.334,75.52
+C_Bearish_SHORT_Breakout,SHORT,stop,16,0,16,0.0,-1741.41,0.0,-1.063,278.2,0.665,103.1
+C_Bearish_SHORT_Breakout,SHORT,take_profit,11,11,0,100.0,2905.07,99.0,2.595,154.3,3.283,51.04
+D_Adaptive_Combined,LONG,stop,24,0,24,0.0,-2589.45,0.0,-1.04,111.5,0.654,99.75
+D_Adaptive_Combined,LONG,take_profit,9,9,0,100.0,2252.58,99.0,2.44,234.8,3.334,76.52
+D_Adaptive_Combined,SHORT,stop,17,0,17,0.0,-1869.0,0.0,-1.056,256.9,0.669,100.22
+D_Adaptive_Combined,SHORT,take_profit,11,11,0,100.0,2931.88,99.0,2.594,101.9,3.277,41.06

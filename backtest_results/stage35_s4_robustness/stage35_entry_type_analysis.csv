@@ -1,0 +1,5 @@
+pair,entry_type,trades,wins,losses,win_rate_pct,gross_pnl,fees,slippage,funding,net_pnl,profit_factor,expectancy,max_dd_pct,avg_mae_r,avg_mfe_r
+B-BTC_USDT,breakout_volume,33,12,21,36.36,274.63,95.64,81.05,187.53,-89.58,0.96,-2.71,3.65,0.844,1.179
+B-BTC_USDT,ema20_pullback,54,21,33,38.89,770.72,313.01,265.27,162.5,29.94,1.009,0.55,4.41,0.97,1.257
+B-ETH_USDT,breakout_volume,23,10,13,43.48,745.14,55.62,47.13,92.38,550.0,1.426,23.91,2.1,0.711,1.357
+B-ETH_USDT,ema20_pullback,52,19,33,36.54,554.62,175.59,148.8,135.94,94.28,1.028,1.81,6.25,0.938,1.264

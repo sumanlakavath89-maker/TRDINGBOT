@@ -1,0 +1,6 @@
+scenario,trades,net_pnl,pf,max_dd_pct,oos_net_pnl
+Zero Cost (0x),52,3504.08,3.027,1.5,533.28
+Half Cost (0.5x),52,2557.32,2.496,1.5,257.67
+Baseline (1.0x EST.),52,1828.66,2.07,1.51,50.01
+Stressed (1.5x EST.),52,1246.76,1.725,1.54,-112.82
+Severe (2.0x EST.),52,769.38,1.444,1.67,-244.34

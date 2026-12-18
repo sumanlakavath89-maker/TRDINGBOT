@@ -1,0 +1,190 @@
+{
+  "Retest + ADX>30 (No EMA20 Cap)": {
+    "timeframe": "15m",
+    "use_4h_filter": true,
+    "total_trades": 21,
+    "long_trades": 21,
+    "short_trades": 0,
+    "win_rate_pct": 42.86,
+    "long_win_rate_pct": 42.86,
+    "short_win_rate_pct": 0.0,
+    "long_net_pnl": -217.98,
+    "short_net_pnl": 0.0,
+    "gross_profit": 795.63,
+    "gross_loss": -667.51,
+    "gross_pnl": 128.12,
+    "net_pnl": -217.98,
+    "final_equity": 19782.02,
+    "profit_factor": 0.741,
+    "max_drawdown": 447.82,
+    "max_drawdown_pct": 2.24,
+    "avg_holding_hours": 4.76,
+    "avg_win": 69.38,
+    "avg_loss": -70.2,
+    "total_fees": 181.49,
+    "total_slippage": 153.8,
+    "total_funding": 10.81,
+    "exit_breakdown": {
+      "stop_loss": 7,
+      "take_profit": 3,
+      "opposite_macd": 0,
+      "end_of_data": 0,
+      "breakeven": 0,
+      "session_cutoff": 11
+    },
+    "monthly": [
+      {
+        "month": "2026-01",
+        "trades": 1,
+        "wins": 0,
+        "gross_pnl": -18.488,
+        "net_pnl": -30.4778,
+        "fees": 6.4899,
+        "slippage": 5.4999,
+        "funding": 0.0
+      },
+      {
+        "month": "2026-04",
+        "trades": 4,
+        "wins": 2,
+        "gross_pnl": -63.623599999999996,
+        "net_pnl": -129.2599,
+        "fees": 34.4629,
+        "slippage": 29.2057,
+        "funding": 1.9679
+      },
+      {
+        "month": "2026-05",
+        "trades": 3,
+        "wins": 1,
+        "gross_pnl": -70.8492,
+        "net_pnl": -102.63210000000001,
+        "fees": 16.5761,
+        "slippage": 14.0476,
+        "funding": 1.1592
+      },
+      {
+        "month": "2026-07",
+        "trades": 3,
+        "wins": 1,
+        "gross_pnl": -106.588,
+        "net_pnl": -185.4514,
+        "fees": 40.8681,
+        "slippage": 34.634100000000004,
+        "funding": 3.3611
+      },
+      {
+        "month": "2026-08",
+        "trades": 3,
+        "wins": 2,
+        "gross_pnl": 264.8265,
+        "net_pnl": 230.8856,
+        "fees": 17.5728,
+        "slippage": 14.8922,
+        "funding": 1.476
+      },
+      {
+        "month": "2026-09",
+        "trades": 5,
+        "wins": 2,
+        "gross_pnl": 77.3511,
+        "net_pnl": -8.387099999999997,
+        "fees": 45.2409,
+        "slippage": 38.3398,
+        "funding": 2.1572999999999998
+      },
+      {
+        "month": "2026-10",
+        "trades": 2,
+        "wins": 1,
+        "gross_pnl": 45.487300000000005,
+        "net_pnl": 7.3444999999999965,
+        "fees": 20.2757,
+        "slippage": 17.1828,
+        "funding": 0.6843
+      }
+    ],
+    "wins": 9,
+    "losses": 12,
+    "expectancy": -10.38,
+    "splits": {
+      "Train": -262.37,
+      "Validation": 45.43,
+      "OOS": -1.04
+    }
+  },
+  "Retest + ADX>30 (EMA20<=1.5 ATR)": {
+    "timeframe": "15m",
+    "use_4h_filter": true,
+    "total_trades": 3,
+    "long_trades": 3,
+    "short_trades": 0,
+    "win_rate_pct": 33.33,
+    "long_win_rate_pct": 33.33,
+    "short_win_rate_pct": 0.0,
+    "long_net_pnl": -22.62,
+    "short_net_pnl": 0.0,
+    "gross_profit": 138.35,
+    "gross_loss": -81.35,
+    "gross_pnl": 57.0,
+    "net_pnl": -22.62,
+    "final_equity": 19977.38,
+    "profit_factor": 0.827,
+    "max_drawdown": 130.58,
+    "max_drawdown_pct": 0.65,
+    "avg_holding_hours": 2.0,
+    "avg_win": 107.96,
+    "avg_loss": -65.29,
+    "total_fees": 41.93,
+    "total_slippage": 35.53,
+    "total_funding": 2.16,
+    "exit_breakdown": {
+      "stop_loss": 1,
+      "take_profit": 1,
+      "opposite_macd": 0,
+      "end_of_data": 0,
+      "breakeven": 0,
+      "session_cutoff": 1
+    },
+    "monthly": [
+      {
+        "month": "2026-05",
+        "trades": 1,
+        "wins": 0,
+        "gross_pnl": -12.5211,
+        "net_pnl": -29.2963,
+        "fees": 8.6816,
+        "slippage": 7.3573,
+        "funding": 0.7364
+      },
+      {
+        "month": "2026-07",
+        "trades": 1,
+        "wins": 0,
+        "gross_pnl": -68.8315,
+        "net_pnl": -101.28,
+        "fees": 16.7917,
+        "slippage": 14.2303,
+        "funding": 1.4265
+      },
+      {
+        "month": "2026-10",
+        "trades": 1,
+        "wins": 1,
+        "gross_pnl": 138.3542,
+        "net_pnl": 107.958,
+        "fees": 16.453,
+        "slippage": 13.9432,
+        "funding": 0.0
+      }
+    ],
+    "wins": 1,
+    "losses": 2,
+    "expectancy": -7.54,
+    "splits": {
+      "Train": -29.3,
+      "Validation": -101.28,
+      "OOS": 107.96
+    }
+  }
+}

@@ -21,11 +21,8 @@ FIXED_SHORT_STRATEGY = "Original S4.4"
 ALLOWED_LONG_STRATEGIES = {FIXED_LONG_STRATEGY}
 ALLOWED_SHORT_STRATEGIES = {FIXED_SHORT_STRATEGY}
 
-ARCHIVED_STRATEGIES = [
-    {"name": "Original S4 (15m/1H)", "file": "strategy.py", "status": "ARCHIVED (Preserved)"},
-    {"name": "Stage 18 15m Breakout", "file": "strategy_15m_breakout.py", "status": "ARCHIVED (Preserved)"},
-    {"name": "Stage 19 4H+15m Breakout", "file": "strategy_stage19.py", "status": "ARCHIVED (Preserved)"},
-    {"name": "Stage 29 MTF Order Block", "file": "strategy_mtf_ob.py", "status": "ARCHIVED (Preserved)"},
+ACTIVE_STRATEGY_INFO = [
+    {"name": "S4 — Model B LONG + Original S4.4 SHORT", "file": "strategy.py", "status": "ACTIVE (Locked)"},
 ]
 
 TRADING_CONFIG_DEFAULTS = {
