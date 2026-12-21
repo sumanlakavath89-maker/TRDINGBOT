@@ -112,3 +112,90 @@
 {"logged_at_utc": "2026-12-18 13:01:05", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
 {"logged_at_utc": "2026-12-18 13:01:05", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
 {"logged_at_utc": "2026-12-18 13:01:05", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:16:55", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:16:55", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:16:55", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:23:09", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:23:09", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:23:09", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:23:48", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:23:49", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:23:49", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:37:20", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:37:20", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:37:20", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:46:53", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:46:53", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:46:53", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:48:43", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:48:44", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 10:48:44", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:02:53", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:02:53", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:02:53", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:03:48", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:03:48", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:03:48", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:04:55", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:04:55", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:04:55", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:05:42", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:05:42", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:05:42", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:08:14", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:08:14", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:08:14", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:11:43", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:11:43", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:11:44", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:12:34", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:12:34", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:12:34", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:14:56", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:14:56", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:14:56", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:17:27", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:17:27", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:17:27", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:18:18", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:18:18", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:18:18", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:21:29", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:21:29", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:21:29", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:23:39", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:23:40", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:23:40", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:24:35", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:24:35", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:24:35", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:27:06", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:27:06", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:27:07", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:28:10", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:28:10", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:28:10", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:31:52", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:31:52", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:31:52", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:32:59", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:32:59", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:32:59", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:35:47", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:35:47", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:35:47", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:37:07", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:37:07", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:37:07", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:38:14", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:38:15", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:38:15", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:41:52", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:41:52", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 11:41:52", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 12:06:56", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 12:06:56", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 12:06:56", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 12:13:12", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 12:13:12", "status": "SKIPPED_NO_NEW_CANDLES", "last_processed_ts": 1797346800.0, "latest_feed_ts": 1797346800.0}
+{"logged_at_utc": "2026-12-21 12:13:12", "status": "ERROR_API_FAILURE", "detail": "CoinDCX API fetch failed: simulated API timeout", "preserved_last_ts": 1797346800.0}

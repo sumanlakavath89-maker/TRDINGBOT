@@ -12,6 +12,8 @@ DEFAULTS = {
     "futures_capital": "5000", # paper futures account starting capital
     "risk_pct": "0.5",         # % of capital risked per trade
     "daily_loss_pct": "5.0",   # stop trading for the day after this % loss
+    "max_total_loss_pct": "10.0", # stop trading if total account equity drops by this % from initial capital
+    "rr_ratio": "3.0",         # risk-to-reward ratio (e.g. 2.0, 3.0, 4.0)
     "fee_pct": "",             # unconfigured until verified from CoinDCX account or user
     "slippage_pct": "0.05",    # per side slippage assumption (%)
     "funding_rate_pct": "0.01",# per 8h futures funding rate assumption (%)
@@ -58,6 +60,59 @@ def init():
             ts REAL, level TEXT, component TEXT, message TEXT);
         CREATE TABLE IF NOT EXISTS system_state(
             key TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE IF NOT EXISTS daily_capital_snapshots(
+            ist_date TEXT PRIMARY KEY,
+            starting_capital REAL NOT NULL,
+            realized_pnl REAL NOT NULL DEFAULT 0.0,
+            fees REAL NOT NULL DEFAULT 0.0,
+            slippage REAL NOT NULL DEFAULT 0.0,
+            funding REAL NOT NULL DEFAULT 0.0,
+            unrealized_pnl REAL NOT NULL DEFAULT 0.0,
+            closing_equity REAL NOT NULL,
+            finalized INTEGER NOT NULL DEFAULT 0,
+            updated_at REAL NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS processed_candles(
+            strategy_id TEXT NOT NULL,
+            market TEXT NOT NULL,
+            timeframe TEXT NOT NULL,
+            candle_ts REAL NOT NULL,
+            signal TEXT,
+            status TEXT,
+            processed_at REAL NOT NULL,
+            PRIMARY KEY (strategy_id, market, timeframe, candle_ts)
+        );
+        CREATE TABLE IF NOT EXISTS paper_orders(
+            order_id TEXT PRIMARY KEY,
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            strategy_id TEXT,
+            market TEXT NOT NULL,
+            market_type TEXT NOT NULL,
+            side TEXT NOT NULL,
+            requested_qty REAL NOT NULL,
+            executed_qty REAL NOT NULL DEFAULT 0.0,
+            signal_price REAL NOT NULL,
+            avg_fill_price REAL,
+            stop REAL NOT NULL,
+            take_profit REAL,
+            signal_ts REAL,
+            status TEXT NOT NULL,
+            trade_id INTEGER,
+            reject_reason TEXT,
+            note TEXT
+        );
+        CREATE TABLE IF NOT EXISTS paper_executions(
+            exec_id TEXT PRIMARY KEY,
+            order_id TEXT NOT NULL,
+            executed_at REAL NOT NULL,
+            candle_ts REAL,
+            fill_qty REAL NOT NULL,
+            fill_price REAL NOT NULL,
+            fee REAL NOT NULL,
+            slippage REAL NOT NULL,
+            status TEXT NOT NULL
+        );
         """)
         _ensure_columns(c, "trades", {
             "initial_stop": "REAL",
@@ -235,9 +290,12 @@ def get_logs(level=None, limit=300):
         return [dict(r) for r in c.execute(query, params)]
 
 
-def set_state(key, value):
+def set_state(key, value, conn=None):
+    if conn is not None:
+        conn.execute("INSERT OR REPLACE INTO system_state VALUES(?,?)", (str(key), str(value)))
+        return
     try:
-        with conn() as c:
+        with globals()["conn"]() as c:
             c.execute("INSERT OR REPLACE INTO system_state VALUES(?,?)", (str(key), str(value)))
     except Exception:
         pass
@@ -249,3 +307,156 @@ def get_state():
             return {r["key"]: r["value"] for r in c.execute("SELECT * FROM system_state")}
     except sqlite3.OperationalError:
         return {}
+
+
+def get_daily_snapshots(limit=90, raise_on_error=False):
+    try:
+        with conn() as c:
+            rows = c.execute(
+                "SELECT * FROM daily_capital_snapshots ORDER BY ist_date DESC LIMIT ?",
+                (int(limit),),
+            ).fetchall()
+            return [dict(r) for r in rows]
+    except sqlite3.OperationalError:
+        if raise_on_error:
+            raise
+        return []
+
+
+def upsert_daily_snapshot(
+    ist_date,
+    starting_capital,
+    realized_pnl,
+    fees,
+    slippage,
+    funding,
+    unrealized_pnl,
+    closing_equity,
+    finalized,
+    updated_at,
+    conn=None,
+):
+    sql = """INSERT OR REPLACE INTO daily_capital_snapshots(
+                ist_date, starting_capital, realized_pnl, fees, slippage, funding,
+                unrealized_pnl, closing_equity, finalized, updated_at
+            ) VALUES(?,?,?,?,?,?,?,?,?,?)"""
+    params = (
+        str(ist_date),
+        float(starting_capital),
+        float(realized_pnl),
+        float(fees),
+        float(slippage),
+        float(funding),
+        float(unrealized_pnl),
+        float(closing_equity),
+        int(finalized),
+        float(updated_at),
+    )
+    if conn is not None:
+        conn.execute(sql, params)
+    else:
+        with globals()["conn"]() as c:
+            c.execute(sql, params)
+
+
+def is_candle_processed(strategy_id, market, timeframe, candle_ts):
+    try:
+        with conn() as c:
+            row = c.execute(
+                """SELECT 1 FROM processed_candles
+                   WHERE strategy_id=? AND market=? AND timeframe=? AND candle_ts=?""",
+                (str(strategy_id), str(market), str(timeframe), float(candle_ts)),
+            ).fetchone()
+            return row is not None
+    except sqlite3.OperationalError:
+        return False
+
+
+def record_processed_candle(strategy_id, market, timeframe, candle_ts, signal, status):
+    now_ts = time.time()
+    state_key = f"last_candle_id_{market}_{strategy_id}_{timeframe}"
+    with conn() as c:
+        c.execute(
+            """INSERT OR IGNORE INTO processed_candles(
+                strategy_id, market, timeframe, candle_ts, signal, status, processed_at
+            ) VALUES(?,?,?,?,?,?,?)""",
+            (str(strategy_id), str(market), str(timeframe), float(candle_ts), str(signal), str(status), now_ts),
+        )
+        c.execute("INSERT OR REPLACE INTO system_state VALUES(?,?)", (state_key, str(float(candle_ts))))
+        c.execute("INSERT OR REPLACE INTO system_state VALUES(?,?)", ("last_processed_candle_ts", str(now_ts)))
+
+
+def create_paper_order(
+    order_id, strategy_id, market, market_type, side, requested_qty,
+    signal_price, stop, take_profit, signal_ts, status, reject_reason=None, note="", conn=None,
+):
+    now_ts = time.time()
+    sql = """INSERT INTO paper_orders(
+                order_id, created_at, updated_at, strategy_id, market, market_type,
+                side, requested_qty, executed_qty, signal_price, avg_fill_price,
+                stop, take_profit, signal_ts, status, trade_id, reject_reason, note
+            ) VALUES(?,?,?,?,?,?,?,?,0.0,?,NULL,?,?,?,?,NULL,?,?)"""
+    params = (
+        str(order_id), now_ts, now_ts, str(strategy_id), str(market), str(market_type),
+        str(side), float(requested_qty), float(signal_price), float(stop),
+        float(take_profit) if take_profit is not None else None,
+        float(signal_ts) if signal_ts is not None else None,
+        str(status), reject_reason, str(note or ""),
+    )
+    if conn is not None:
+        conn.execute(sql, params)
+    else:
+        with globals()["conn"]() as c:
+            c.execute(sql, params)
+
+
+def get_paper_order(order_id):
+    with conn() as c:
+        row = c.execute("SELECT * FROM paper_orders WHERE order_id=?", (str(order_id),)).fetchone()
+        return dict(row) if row else None
+
+
+def get_paper_orders(limit=200):
+    with conn() as c:
+        rows = c.execute("SELECT * FROM paper_orders ORDER BY created_at DESC LIMIT ?", (int(limit),)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def update_paper_order(order_id, conn=None, **fields):
+    if not fields:
+        return
+    fields["updated_at"] = time.time()
+    sets = ", ".join(f"{k}=?" for k in fields)
+    vals = list(fields.values()) + [str(order_id)]
+    sql = f"UPDATE paper_orders SET {sets} WHERE order_id=?"
+    if conn is not None:
+        conn.execute(sql, vals)
+    else:
+        with globals()["conn"]() as c:
+            c.execute(sql, vals)
+
+
+def record_paper_execution(exec_id, order_id, candle_ts, fill_qty, fill_price, fee, slippage, status, conn=None):
+    now_ts = time.time()
+    sql = """INSERT OR IGNORE INTO paper_executions(
+                exec_id, order_id, executed_at, candle_ts, fill_qty, fill_price, fee, slippage, status
+            ) VALUES(?,?,?,?,?,?,?,?,?)"""
+    params = (
+        str(exec_id), str(order_id), now_ts,
+        float(candle_ts) if candle_ts is not None else None,
+        float(fill_qty), float(fill_price), float(fee), float(slippage), str(status),
+    )
+    if conn is not None:
+        conn.execute(sql, params)
+    else:
+        with globals()["conn"]() as c:
+            c.execute(sql, params)
+
+
+def get_paper_executions(order_id=None):
+    with conn() as c:
+        if order_id is not None:
+            rows = c.execute("SELECT * FROM paper_executions WHERE order_id=? ORDER BY executed_at ASC", (str(order_id),)).fetchall()
+        else:
+            rows = c.execute("SELECT * FROM paper_executions ORDER BY executed_at DESC").fetchall()
+        return [dict(r) for r in rows]

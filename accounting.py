@@ -57,7 +57,7 @@ def estimate_liquidation_price(entry, side, leverage, market_type, maint_margin_
     return None
 
 
-def open_paper_trade(s, pair, market_type, side, entry, stop, qty, signal_note, take_profit=None):
+def open_paper_trade(s, pair, market_type, side, entry, stop, qty, signal_note, take_profit=None, conn=None):
     """Execute a paper-only entry and persist full accounting fields."""
     mtype = str(market_type).lower()
     if mtype == "spot" and side == "SHORT":
@@ -69,20 +69,23 @@ def open_paper_trade(s, pair, market_type, side, entry, stop, qty, signal_note, 
     e_slip = calc_slippage(entry, qty, s.get("slippage_pct", 0.0))
     now_ts = time.time()
 
-    with db.conn() as c:
-        cur = c.execute(
-            """INSERT INTO trades(
+    params = (
+        now_ts, pair, mtype, side, float(entry), float(stop), float(stop),
+        float(take_profit) if take_profit is not None else None,
+        float(qty), e_fee, e_fee, e_slip, lev, margin_used, signal_note, signal_note,
+    )
+    sql = """INSERT INTO trades(
                 opened_at, market, market_type, side, entry, stop, initial_stop, take_profit,
                 qty, fees, entry_fee, exit_fee, slippage, funding, leverage,
                 margin_used, status, reason, signal_note
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,0.0,?,0.0,?,?,'OPEN',?,?)""",
-            (
-                now_ts, pair, mtype, side, float(entry), float(stop), float(stop),
-                float(take_profit) if take_profit is not None else None,
-                float(qty), e_fee, e_fee, e_slip, lev, margin_used, signal_note, signal_note,
-            ),
-        )
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,0.0,?,0.0,?,?,'OPEN',?,?)"""
+    if conn is not None:
+        cur = conn.execute(sql, params)
         trade_id = cur.lastrowid
+    else:
+        with db.conn() as c:
+            cur = c.execute(sql, params)
+            trade_id = cur.lastrowid
     db.log_event(
         "INFO",
         "execution",
@@ -422,3 +425,102 @@ def compute_analytics(s, trades, current_prices, now_ts=None):
         "futures": fut,
         "open_positions": all_open,
     }
+
+
+def compute_performance_score(trades, analytics):
+    """Compute transparent 0-100 Trading Performance Score from actual DB records.
+    Components:
+      - Consistency: 100 - (max_drawdown_pct * 5), clamped [0, 100] (0 if no closed trades)
+      - Risk/Reward: min(100, (avg_rr / 3.0) * 100) (0 if unavailable)
+      - Win Rate: actual win_rate % (0 if no closed trades)
+      - Stop-Loss Usage: % of all trades with valid stop > 0 (0 if no trades)
+    """
+    closed = [t for t in trades if t.get("status") == "CLOSED"]
+    total_all = len(trades)
+    total_closed = len(closed)
+
+    if total_all > 0:
+        with_sl = sum(1 for t in trades if _safe_float(t.get("stop"), 0.0) > 0.0)
+        sl_usage = (with_sl / total_all) * 100.0
+    else:
+        sl_usage = 0.0
+
+    if total_closed == 0:
+        return {
+            "has_trades": False,
+            "overall": 0.0,
+            "consistency": 0.0,
+            "risk_reward": 0.0,
+            "win_rate": 0.0,
+            "stop_loss_usage": round(sl_usage, 2),
+        }
+
+    win_rate = float(analytics.get("win_rate") or 0.0)
+    avg_rr = analytics.get("avg_rr")
+    if avg_rr is not None:
+        rr_score = min(100.0, max(0.0, (float(avg_rr) / 3.0) * 100.0))
+    else:
+        rr_score = 100.0 if (analytics.get("winning_trades", 0) > 0 and analytics.get("losing_trades", 0) == 0) else 0.0
+
+    dd_pct = analytics.get("max_drawdown_pct")
+    consistency = max(0.0, min(100.0, 100.0 - float(dd_pct or 0.0) * 5.0))
+
+    overall = (consistency + rr_score + win_rate + sl_usage) / 4.0
+    return {
+        "has_trades": True,
+        "overall": round(overall, 1),
+        "consistency": round(consistency, 1),
+        "risk_reward": round(rr_score, 1),
+        "win_rate": round(win_rate, 1),
+        "stop_loss_usage": round(sl_usage, 1),
+    }
+
+
+def build_balance_equity_history(starting_capital, trades, snapshots, current_balance, current_equity, now_ts=None):
+    """Construct genuine historical Balance (realized) and Equity (compounded/MTM) series."""
+    now_ts = now_ts or time.time()
+    closed = sorted(
+        [t for t in trades if t.get("status") == "CLOSED" and t.get("closed_at") is not None],
+        key=lambda t: float(t["closed_at"]),
+    )
+    first_ts = None
+    all_ts = [float(t["opened_at"]) for t in trades if t.get("opened_at") is not None]
+    if all_ts:
+        first_ts = min(all_ts)
+    elif snapshots:
+        first_ts = min(
+            pd.to_datetime(r["ist_date"]).tz_localize("Asia/Kolkata").timestamp()
+            for r in snapshots
+        )
+    else:
+        first_ts = now_ts
+
+    bal = float(starting_capital)
+    bal_rows = [{"dt": pd.to_datetime(first_ts, unit="s", utc=True), "balance": bal, "label": "Start"}]
+    max_bal = bal
+    for t in closed:
+        bal += _safe_float(t.get("pnl"))
+        max_bal = max(max_bal, bal)
+        bal_rows.append({
+            "dt": pd.to_datetime(float(t["closed_at"]), unit="s", utc=True),
+            "balance": bal,
+            "label": f"Trade #{t.get('id')} ({t.get('side', '')})",
+        })
+    bal_rows.append({"dt": pd.to_datetime(now_ts, unit="s", utc=True), "balance": float(current_balance), "label": "Current Balance"})
+    max_bal = max(max_bal, float(current_balance))
+
+    eq_rows = []
+    max_eq = float(starting_capital)
+    for r in sorted(snapshots or [], key=lambda x: x["ist_date"]):
+        dt_val = pd.to_datetime(r["ist_date"]).tz_localize("Asia/Kolkata").tz_convert("UTC")
+        ce = _safe_float(r.get("closing_equity"), float(starting_capital))
+        max_eq = max(max_eq, ce)
+        eq_rows.append({"dt": dt_val, "equity": ce, "label": f"IST {r['ist_date']}"})
+
+    cur_eq = float(current_equity) if current_equity is not None else float(current_balance)
+    max_eq = max(max_eq, max_bal, cur_eq)
+    if not eq_rows:
+        eq_rows.append({"dt": pd.to_datetime(first_ts, unit="s", utc=True), "equity": float(starting_capital), "label": "Start"})
+    eq_rows.append({"dt": pd.to_datetime(now_ts, unit="s", utc=True), "equity": cur_eq, "label": "Current Equity"})
+
+    return pd.DataFrame(bal_rows), pd.DataFrame(eq_rows), max_bal, max_eq

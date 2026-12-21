@@ -49,7 +49,7 @@ def test_validation_rejects_invalid_config():
     bad = dict(tc.TRADING_CONFIG_DEFAULTS)
     bad["paper_capital"] = -100.0
     bad["risk_pct"] = 12.0
-    bad["rr_ratio"] = 2.0
+    bad["rr_ratio"] = 0.5
     bad["daily_loss_pct"] = 50.0
     bad["market_type"] = "spot"
     bad["execution_mode"] = "Live Trading"

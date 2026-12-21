@@ -13,8 +13,11 @@ import risk
 import market_data
 import accounting
 import backtester
+import bot
 import trading_config as tc
 import strategy_registry as sreg
+import compounding
+import reconciliation
 import ui_components as ui
 
 db.init()
@@ -23,6 +26,8 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+if "ui_theme" not in st.session_state:
+    st.session_state["ui_theme"] = ui.THEME_DARK
 ui.inject_css()
 
 NAV_SECTIONS = [
@@ -51,6 +56,8 @@ def _cached_prices(pairs_tuple):
 @st.cache_data(ttl=25, show_spinner=False)
 def _cached_candles(pair, interval, limit=300):
     df = market_data.candles(pair, interval, limit=limit)
+    if df is None or df.empty:
+        return pd.DataFrame()
     return market_data.add_indicators(df)
 
 
@@ -83,15 +90,28 @@ def render_topbar(s, state, price_errors):
         if mkt_ok
         else '<span class="badge-red">MARKET DATA: ERROR / STALE</span>'
     )
+    rh = bot.get_runner_health()
+    if rh["status"] == "HEALTHY":
+        runner_badge = f'<span class="badge-green">RUNNER: HEALTHY ({int(rh["age_sec"] or 0)}s)</span>'
+    elif rh["status"] == "STOPPED":
+        runner_badge = '<span class="badge-grey">RUNNER: STOPPED</span>'
+    elif rh["status"] in ("DEGRADED", "RECOVERING"):
+        runner_badge = f'<span class="badge-paper">RUNNER: {rh["status"]}</span>'
+    elif rh["status"] == "STALE":
+        age_txt = f"{int(rh['age_sec'])}s" if rh["age_sec"] is not None else "NO HEARTBEAT"
+        runner_badge = f'<span class="badge-red">RUNNER: STALE ({age_txt})</span>'
+    else:
+        runner_badge = f'<span class="badge-red">RUNNER: {rh["status"]}</span>'
+    tc_colors = ui.get_colors()
     st.markdown(
         f"""
         <div class="terminal-topbar">
             <div>
                 <span class="badge-paper">PAPER TRADING ONLY</span>
-                &nbsp;&nbsp;<strong style="color:#F8FAFC;font-size:1.05rem;">CoinDCX Trend-Following Terminal</strong>
+                &nbsp;&nbsp;<strong style="color:{tc_colors['text_strong']};font-size:1.05rem;">CoinDCX Trend-Following Terminal</strong>
             </div>
             <div>
-                {bot_badge} &nbsp; {mkt_badge} &nbsp;
+                {bot_badge} &nbsp; {runner_badge} &nbsp; {mkt_badge} &nbsp;
                 <span class="badge-grey">{s['pair']} | {s['market_type'].upper()}</span>
             </div>
         </div>
@@ -99,7 +119,7 @@ def render_topbar(s, state, price_errors):
         unsafe_allow_html=True,
     )
 
-    c1, c2, c3, c4 = st.columns([2, 2, 2, 1])
+    c1, c2, c3, c4, c5 = st.columns([1.8, 1.8, 2.2, 0.9, 1.3])
     with c1:
         confirm_bot = st.checkbox("Confirm Start/Stop action", key="confirm_bot_toggle")
     with c2:
@@ -128,6 +148,116 @@ def render_topbar(s, state, price_errors):
         if st.button("Refresh", width="stretch"):
             st.cache_data.clear()
             st.rerun()
+    with c5:
+        st.selectbox(
+            "Theme",
+            [ui.THEME_DARK, ui.THEME_LIGHT],
+            key="ui_theme",
+            label_visibility="collapsed",
+        )
+
+
+def _render_overview_live_chart(s, trades, analytics, active_strat):
+    st.markdown('<h4 class="section-header">Live Trading Chart</h4>', unsafe_allow_html=True)
+    refresh_sec = max(10, int(float(s.get("refresh_interval") or 30)))
+    tf_options = ["5m", "15m", "1h", "4h"]
+    default_tf = "15m" if active_strat.get("id") == "macd_15m" else "1h"
+
+    if st.session_state.get("overview_chart_strat_id") != active_strat.get("id"):
+        st.session_state["overview_chart_strat_id"] = active_strat.get("id")
+        st.session_state["overview_chart_tf"] = default_tf
+
+    def _chart_body():
+        chart_pair = s.get("pair") or "B-BTC_USDT"
+        c_tf, c_note = st.columns([2, 4])
+        tf = c_tf.radio(
+            "Timeframe",
+            tf_options,
+            index=tf_options.index(st.session_state.get("overview_chart_tf", default_tf)),
+            format_func=lambda x: x.upper(),
+            horizontal=True,
+            key="overview_chart_tf",
+        )
+        c_note.caption(
+            f"Auto-refresh: every {refresh_sec}s (cached) | Genuine CoinDCX OHLCV | "
+            f"Strategy: **{active_strat['name']}** ({active_strat['timeframe']})"
+        )
+
+        df = pd.DataFrame()
+        fetch_err = None
+        try:
+            df = _cached_candles(chart_pair, tf, 200)
+        except Exception as exc:
+            fetch_err = str(exc)
+
+        live_prices, _ = _cached_prices((chart_pair,))
+        cur_price = live_prices.get(chart_pair)
+        if cur_price is None and df is not None and not df.empty:
+            cur_price = float(df["close"].iloc[-1])
+
+        open_all = analytics.get("open_positions", [])
+        open_pair = [p for p in open_all if p.get("market") == chart_pair]
+        recent_closed = [
+            t for t in trades if t.get("status") == "CLOSED" and t.get("market") == chart_pair
+        ][:1]
+
+        if open_pair:
+            dir_str = " / ".join(f"{p['side']} (#{p['id']})" for p in open_pair)
+            entry_str = " | ".join(ui.fmt_price(p.get("entry")) for p in open_pair)
+            sl_str = " | ".join(ui.fmt_price(p.get("stop")) for p in open_pair)
+            tp_str = " | ".join(ui.fmt_price(p.get("take_profit")) for p in open_pair)
+            upnl_val = sum(float(p.get("unrealized_net") or 0.0) for p in open_pair)
+            upnl_str = ui.fmt_usd(upnl_val, signed=True)
+        else:
+            dir_str = "NONE (Flat)"
+            entry_str = "—"
+            sl_str = "—"
+            tp_str = "—"
+            upnl_str = ui.fmt_usd(0.0, signed=True)
+
+        info_cols = st.columns(7)
+        info_cols[0].metric("Trading Pair", chart_pair)
+        info_cols[1].metric("Active Strategy", active_strat.get("short_label", active_strat["name"]))
+        info_cols[2].metric("Timeframe", tf.upper())
+        info_cols[3].metric("Current Price", ui.fmt_price(cur_price))
+        info_cols[4].metric("Open Direction", dir_str)
+        info_cols[5].metric("Entry / SL / TP", f"{entry_str} / {sl_str} / {tp_str}")
+        info_cols[6].metric("Unrealized P&L", upnl_str)
+
+        if fetch_err:
+            st.warning(f"Could not fetch live {tf.upper()} candles for {chart_pair}: {fetch_err}")
+            return
+        if df is None or df.empty:
+            st.warning(f"No {tf.upper()} candle data available from CoinDCX for {chart_pair} right now.")
+            return
+
+        stale, age_s = market_data.is_data_stale(df, tf)
+        if stale:
+            st.warning(
+                f"{tf.upper()} candle feed for {chart_pair} may be stale ({int(age_s or 0)}s since last candle)."
+            )
+
+        fig = ui.chart_overview_live_trading(
+            df=df,
+            pair=chart_pair,
+            interval_label=tf.upper(),
+            strategy_name=active_strat["name"],
+            open_positions=open_pair,
+            recent_closed=recent_closed,
+            current_price=cur_price,
+        )
+        if fig is not None:
+            st.plotly_chart(
+                fig,
+                use_container_width=True,
+                key="overview_live_trading_chart",
+                config={"scrollZoom": True, "displayModeBar": True},
+            )
+
+    if hasattr(st, "fragment"):
+        st.fragment(run_every=refresh_sec)(_chart_body)()
+    else:
+        _chart_body()
 
 
 def render_overview(s, trades, analytics, risk_summary):
@@ -140,50 +270,211 @@ def render_overview(s, trades, analytics, risk_summary):
     planned_risk = cfg["paper_capital"] * cfg["risk_pct"] / 100.0
     daily_cap = cfg["paper_capital"] * cfg["daily_loss_pct"] / 100.0
     active_strat = sreg.get_active_strategy()
+
     st.info(
         f"**Active Strategy:** **{active_strat['name']}** | LONG = **{active_strat['long_model']}** | "
         f"SHORT = **{active_strat['short_model']}** | **Timeframe:** {active_strat['timeframe']} | "
         f"**RR:** 1:{int(active_strat['rr_ratio'])} | **Breakeven:** {active_strat['breakeven_rule']} | "
-        f"**Configured Capital:** {ui.fmt_usd(cfg['paper_capital'])} | "
         f"**Risk/Trade:** {cfg['risk_pct']:.2f}% ({ui.fmt_usd(planned_risk)}) | "
-        f"**Daily Max Loss:** {cfg['daily_loss_pct']:.1f}% ({ui.fmt_usd(daily_cap)})"
+        f"**Daily Max Loss:** {cfg['daily_loss_pct']:.1f}% ({ui.fmt_usd(daily_cap)}) | **Auth:** {auth_status}"
     )
 
-    r1 = st.columns(5)
-    r1[0].metric("Total Paper Capital", ui.fmt_usd(analytics["total_capital"]))
-    r1[1].metric("Current Account Equity", ui.fmt_usd(analytics["equity"]))
-    r1[2].metric("Available Balance", ui.fmt_usd(analytics["available_balance"]))
-    r1[3].metric("Realized P&L", ui.fmt_usd(analytics["realized_pnl"], signed=True))
-    r1[4].metric("Unrealized P&L", ui.fmt_usd(analytics["unrealized_pnl"], signed=True))
+    open_prices = {
+        p["market"]: p["current_price"]
+        for p in analytics.get("open_positions", [])
+        if p.get("current_price") is not None
+    }
+    comp = compounding.sync_daily_compounding(s, trades=trades, current_prices=open_prices)
+    orig_cap = float(comp["original_configured_capital"])
+    cur_balance = orig_cap + float(analytics.get("realized_pnl") or 0.0)
+    cur_equity = float(comp["current_compounded_capital"])
+    today_realized = float(comp["today_realized_pnl"])
+    today_unrealized = comp["today_unrealized_pnl"]
+    today_total = today_realized + (float(today_unrealized) if today_unrealized is not None else 0.0)
 
-    r2 = st.columns(5)
-    r2[0].metric("Today's P&L", ui.fmt_usd(analytics["today_pnl"], signed=True))
-    r2[1].metric("Total Trades", str(analytics["total_trades"]))
-    r2[2].metric("Winning Trades", str(analytics["winning_trades"]))
-    r2[3].metric("Losing Trades", str(analytics["losing_trades"]))
-    r2[4].metric("Win Rate", ui.fmt_pct(analytics["win_rate"]))
+    # First recorded activity date (trades -> signals -> snapshots)
+    activity_ts = [float(t["opened_at"]) for t in trades if t.get("opened_at") is not None]
+    sigs_all = db.get_signals(limit=1000)
+    activity_ts.extend(float(sg["ts"]) for sg in sigs_all if sg.get("ts") is not None)
+    if activity_ts:
+        start_date_str = pd.to_datetime(min(activity_ts), unit="s", utc=True).tz_convert("Asia/Kolkata").strftime("%Y-%m-%d IST")
+    elif comp.get("history"):
+        start_date_str = f"{comp['history'][-1]['ist_date']} IST"
+    else:
+        start_date_str = "--"
+    end_date_str = "--"
 
-    r3 = st.columns(4)
+    # 1. Top 4 Account Summary Cards (FundingPips-inspired)
+    top_cards = st.columns(4)
+    top_cards[0].metric(
+        "Account Size",
+        ui.fmt_usd(orig_cap),
+        delta=f"Compounded: {ui.fmt_usd(cur_equity)}",
+        delta_color="off",
+    )
+    top_cards[1].metric(
+        "Today's Profit",
+        ui.fmt_usd(today_total, signed=True),
+        delta=f"Realized: {today_realized:+.2f} | Unrealized: {(today_unrealized if today_unrealized is not None else 0.0):+.2f}",
+        delta_color="normal" if today_total >= 0 else "inverse",
+    )
+    top_cards[2].metric(
+        "Start Date",
+        start_date_str,
+        delta=f"Active IST Day: {comp['ist_date']}",
+        delta_color="off",
+    )
+    top_cards[3].metric(
+        "End Date",
+        end_date_str,
+        delta="Status: PAPER RUNNING" if s.get("running") else "Status: PAPER STOPPED",
+        delta_color="off",
+    )
+
+    # 2. Performance Score (Left) + Balance & Equity Progress (Right)
+    scores = accounting.compute_performance_score(trades, analytics)
+    bal_df, eq_df, max_bal, max_eq = accounting.build_balance_equity_history(
+        starting_capital=orig_cap,
+        trades=trades,
+        snapshots=comp.get("history", []),
+        current_balance=cur_balance,
+        current_equity=cur_equity,
+    )
+
+    col_left, col_right = st.columns([1.05, 1.0])
+    with col_left:
+        st.markdown('<h4 class="section-header">Trading Performance Score</h4>', unsafe_allow_html=True)
+        sc1, sc2, sc3, sc4, sc5 = st.columns(5)
+        sc1.metric("Overall", f"{scores['overall']:.1f}/100")
+        sc2.metric("Consistency", f"{scores['consistency']:.1f}")
+        sc3.metric("Risk/Reward", f"{scores['risk_reward']:.1f}")
+        sc4.metric("Win Rate", f"{scores['win_rate']:.1f}%")
+        sc5.metric("SL Usage", f"{scores['stop_loss_usage']:.1f}%")
+        st.plotly_chart(
+            ui.chart_performance_radar(scores),
+            use_container_width=True,
+            key="overview_perf_radar",
+        )
+
+    with col_right:
+        st.markdown('<h4 class="section-header">Account Balance & Equity</h4>', unsafe_allow_html=True)
+        bal_pct = min(100.0, max(0.0, (cur_balance / max_bal * 100.0) if max_bal > 0 else 0.0))
+        eq_pct = min(100.0, max(0.0, (cur_equity / max_eq * 100.0) if max_eq > 0 else 0.0))
+
+        tc_colors = ui.get_colors()
+        st.markdown(
+            f"""
+            <div style="background:{tc_colors['panel']};border:1px solid {tc_colors['border']};border-radius:8px;padding:14px 16px;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="color:{tc_colors['muted']};font-size:0.82rem;font-weight:600;">ACCOUNT BALANCE (REALIZED ONLY)</span>
+                <span style="color:{tc_colors['blue']};font-weight:700;">{ui.fmt_usd(cur_balance)} / Max: {ui.fmt_usd(max_bal)}</span>
+              </div>
+              <div style="background:{tc_colors['border']};border-radius:6px;height:10px;overflow:hidden;">
+                <div style="background:{tc_colors['blue']};width:{bal_pct:.1f}%;height:100%;"></div>
+              </div>
+            </div>
+            <div style="background:{tc_colors['panel']};border:1px solid {tc_colors['border']};border-radius:8px;padding:14px 16px;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                <span style="color:{tc_colors['muted']};font-size:0.82rem;font-weight:600;">ACCOUNT EQUITY (COMPOUNDED + UNREALIZED)</span>
+                <span style="color:{tc_colors['gold_text']};font-weight:700;">{ui.fmt_usd(cur_equity)} / Max: {ui.fmt_usd(max_eq)}</span>
+              </div>
+              <div style="background:{tc_colors['border']};border-radius:6px;height:10px;overflow:hidden;">
+                <div style="background:{tc_colors['gold']};width:{eq_pct:.1f}%;height:100%;"></div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        dc1, dc2, dc3 = st.columns(3)
+        dc1.metric("Today's Opening (IST)", ui.fmt_usd(comp["today_starting_capital"]))
+        dc2.metric("Today's Closing Equity", ui.fmt_usd(comp["today_closing_equity"]))
+        daily_used = max(0.0, -float(risk_summary.get("total_daily_pnl") or 0.0))
+        daily_lim = float(risk_summary.get("daily_loss_limit") or daily_cap)
+        dc3.metric("Daily Loss Usage", f"{daily_used:,.2f} / {daily_lim:,.2f}")
+
+        with st.expander("Daily Capital Compounding History (IST)", expanded=False):
+            hist = comp.get("history") or []
+            if hist:
+                hdf = pd.DataFrame(hist)[
+                    ["ist_date", "starting_capital", "realized_pnl", "fees", "slippage", "funding", "unrealized_pnl", "closing_equity", "finalized"]
+                ].copy()
+                hdf["finalized"] = hdf["finalized"].map({1: "Closed (EOD)", 0: "Active (Today)"})
+                st.dataframe(hdf, width="stretch", hide_index=True)
+            else:
+                st.caption("No daily compounding snapshots recorded yet.")
+
+    # 3. Account Balance & Equity History Chart with Date-Range Filtering
+    st.markdown('<h4 class="section-header">Account Balance & Equity History</h4>', unsafe_allow_html=True)
+    hc1, hc2, hc3 = st.columns([2, 1, 1])
+    range_opt = hc1.radio(
+        "Date Range",
+        ["All Time", "7D", "30D", "90D"],
+        index=0,
+        horizontal=True,
+        key="overview_history_range",
+    )
+    hc2.metric("Current Balance", ui.fmt_usd(cur_balance))
+    hc3.metric("Current Equity", ui.fmt_usd(cur_equity))
+
+    if range_opt != "All Time":
+        days = int(range_opt.replace("D", ""))
+        cutoff = pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)
+        bal_plot = bal_df[bal_df["dt"] >= cutoff] if not bal_df.empty else bal_df
+        eq_plot = eq_df[eq_df["dt"] >= cutoff] if not eq_df.empty else eq_df
+        if bal_plot.empty and not bal_df.empty:
+            bal_plot = bal_df.tail(2)
+        if eq_plot.empty and not eq_df.empty:
+            eq_plot = eq_df.tail(2)
+    else:
+        bal_plot, eq_plot = bal_df, eq_df
+
+    st.plotly_chart(
+        ui.chart_balance_equity_history(bal_plot, eq_plot),
+        use_container_width=True,
+        key="overview_balance_equity_history",
+        config={"scrollZoom": True, "displayModeBar": True},
+    )
+
+    # 4. Additional Trading Statistics (12 metrics from actual DB records)
+    st.markdown('<h4 class="section-header">Trading Statistics</h4>', unsafe_allow_html=True)
     pf = analytics["profit_factor"]
-    r3[0].metric("Profit Factor", "Unavailable" if pf is None else ("∞" if pf == float("inf") else f"{pf:.2f}"))
+    pf_str = "Unavailable" if pf is None else ("∞" if pf == float("inf") else f"{pf:.2f}")
     dd_str = (
         f"{ui.fmt_usd(analytics['max_drawdown'])} ({ui.fmt_pct(analytics['max_drawdown_pct'])})"
         if analytics["max_drawdown"] is not None
         else "Unavailable"
     )
-    r3[1].metric("Maximum Drawdown", dd_str)
-    r3[2].metric("Current Open Positions", str(analytics["open_positions_count"]))
-    r3[3].metric("Current Risk Exposure", ui.fmt_usd(analytics["current_risk_exposure"]))
-
+    avg_rr_str = f"{analytics['avg_rr']:.2f}R" if analytics.get("avg_rr") is not None else "Unavailable"
     fut = analytics["futures"]
-    est_costs = float(fut.get("fees", 0.0)) + float(fut.get("funding_costs", 0.0)) + sum(float(t.get("slippage") or 0.0) for t in trades)
-    daily_used = max(0.0, -float(risk_summary.get("total_daily_pnl") or 0.0))
-    daily_lim = float(risk_summary.get("daily_loss_limit") or daily_cap)
-    r4 = st.columns(4)
-    r4[0].metric("Authenticated Account", auth_status)
-    r4[1].metric("Estimated Trading Costs", ui.fmt_usd(est_costs))
-    r4[2].metric("Daily Loss Usage", f"{ui.fmt_usd(daily_used)} / {ui.fmt_usd(daily_lim)}")
-    r4[3].metric("Last Processed Candle", ui.fmt_ts(state.get("last_processed_candle_ts")))
+    spot = analytics["spot"]
+    total_costs = (
+        float(fut.get("fees", 0.0))
+        + float(spot.get("fees", 0.0))
+        + float(fut.get("funding_costs", 0.0))
+        + sum(float(t.get("slippage") or 0.0) for t in trades)
+    )
+
+    s1 = st.columns(4)
+    s1[0].metric("Total Trades", str(analytics["total_trades"]))
+    s1[1].metric("Winning Trades", str(analytics["winning_trades"]))
+    s1[2].metric("Losing Trades", str(analytics["losing_trades"]))
+    s1[3].metric("Win Rate", ui.fmt_pct(analytics["win_rate"]))
+
+    s2 = st.columns(4)
+    s2[0].metric("Profit Factor", pf_str)
+    s2[1].metric("Net P&L (Realized)", ui.fmt_usd(analytics["realized_pnl"], signed=True))
+    s2[2].metric("Maximum Drawdown", dd_str)
+    s2[3].metric("Average Risk/Reward", avg_rr_str)
+
+    s3 = st.columns(4)
+    s3[0].metric("Average Winning Trade", ui.fmt_usd(analytics.get("avg_win"), signed=True))
+    s3[1].metric("Average Losing Trade", ui.fmt_usd(analytics.get("avg_loss"), signed=True))
+    s3[2].metric("Total Trading Costs", ui.fmt_usd(total_costs))
+    s3[3].metric("Current Open Positions", str(analytics["open_positions_count"]))
+
+    # 5. Live Trading Chart + Open Positions & Signals
+    _render_overview_live_chart(s, trades, analytics, active_strat)
 
     open_pos = analytics.get("open_positions", [])
     with st.expander(f"Open Paper Positions ({len(open_pos)}) & Latest Signals", expanded=False):
@@ -284,8 +575,13 @@ def render_live_market(s, prices, price_errors, state):
 
 
 def render_signals(s):
+    active_strat = sreg.get_active_strategy()
+    active_id = active_strat["id"]
     st.markdown('<h3 class="section-header">Trading Signals — Monitoring Only</h3>', unsafe_allow_html=True)
-    st.caption("Signals are evaluated on completed 4H/1H candles. Displaying or logging a signal never executes an order.")
+    st.caption(
+        f"Active Strategy: **{active_strat['name']}** ({active_strat['timeframe']}) — "
+        f"Evaluated on completed candles only. Displaying or logging a signal never executes an order."
+    )
 
     pair_options = list(dict.fromkeys([s["pair"]] + market_data.SUPPORTED_PAIRS))
     c1, c2 = st.columns([2, 1])
@@ -293,43 +589,71 @@ def render_signals(s):
     log_now = c2.button("Evaluate & Log Signal Snapshot", use_container_width=True)
 
     try:
-        h1_df = _cached_candles(eval_pair, "1h", 300)
         h4_df = _cached_candles(eval_pair, "4h", 300)
-        diag = tc.evaluate_fixed_strategy(h4_df.iloc[:-1], h1_df.iloc[:-1], s["adx_min"], s["vol_mult"])
-        sig = diag["signal"]
-        if sig == "SHORT" and s["market_type"] == "spot":
-            sig_disp = "NO_TRADE"
-            reason_disp = f"{diag['reason']} (Spot is long-only)"
+        h1_df = _cached_candles(eval_pair, "1h", 300) if active_id != "macd_15m" else pd.DataFrame()
+        m15_df = _cached_candles(eval_pair, "15m", 400) if active_id == "macd_15m" else pd.DataFrame()
+
+        missing_msgs = []
+        if h4_df is None or h4_df.empty or len(h4_df) < 2:
+            missing_msgs.append("4H")
+        if active_id == "macd_15m":
+            if m15_df is None or m15_df.empty or len(m15_df) < 2:
+                missing_msgs.append("15M")
         else:
-            sig_disp = sig
-            reason_disp = diag["reason"]
+            if h1_df is None or h1_df.empty or len(h1_df) < 2:
+                missing_msgs.append("1H")
 
-        badge_cls = "badge-green" if sig_disp == "LONG" else ("badge-red" if sig_disp == "SHORT" else "badge-grey")
-        st.markdown(f"**Current Signal:** <span class='{badge_cls}'>{sig_disp}</span> — {reason_disp}", unsafe_allow_html=True)
+        if missing_msgs:
+            st.warning(f"Missing or insufficient {'/'.join(missing_msgs)} candle data for {eval_pair}; cannot evaluate live signal.")
+        else:
+            h4_closed = h4_df.iloc[:-1]
+            h1_closed = h1_df.iloc[:-1] if (h1_df is not None and len(h1_df) >= 2) else pd.DataFrame()
+            m15_closed = m15_df.iloc[:-1] if (m15_df is not None and len(m15_df) >= 2) else None
+            diag = sreg.evaluate_active_strategy(
+                h4_closed,
+                h1_closed,
+                m15_closed=m15_closed,
+                adx_min=s["adx_min"],
+                vol_mult=s["vol_mult"],
+            )
+            sig = diag.get("signal", "NO_TRADE")
+            if sig == "SHORT" and s["market_type"] == "spot":
+                sig_disp = "NO_TRADE"
+                reason_disp = f"{diag.get('reason', '')} (Spot is long-only)"
+            else:
+                sig_disp = sig
+                reason_disp = diag.get("reason", "")
 
-        m = st.columns(6)
-        m[0].metric("4H Trend", diag["trend_4h"])
-        m[1].metric("EMA Alignment", diag["ema_alignment"])
-        m[2].metric("ADX", f"{diag['adx_val']:.2f}" if diag["adx_val"] is not None else "Unavailable")
-        m[3].metric("ATR", ui.fmt_price(diag["atr_val"]))
-        m[4].metric("Entry Ref", ui.fmt_price(diag["entry_ref"]))
-        m[5].metric("Stop Ref", ui.fmt_price(diag["stop_ref"]))
+            badge_cls = "badge-green" if sig_disp == "LONG" else ("badge-red" if sig_disp == "SHORT" else "badge-grey")
+            st.markdown(f"**Current Signal:** <span class='{badge_cls}'>{sig_disp}</span> — {reason_disp}", unsafe_allow_html=True)
 
-        if log_now:
-            with db.conn() as c:
-                c.execute(
-                    """INSERT INTO signals(
-                        ts, market, signal, note, market_type, trend_4h, entry_cond,
-                        ema_alignment, adx_val, atr_val, entry_ref, stop_ref, status
-                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (
-                        time.time(), eval_pair, sig_disp, reason_disp, s["market_type"],
-                        diag["trend_4h"], diag["entry_cond"], diag["ema_alignment"],
-                        diag["adx_val"], diag["atr_val"], diag["entry_ref"], diag["stop_ref"],
-                        "MANUAL_CHECK",
-                    ),
-                )
-            st.success("Signal snapshot logged to database (no trade executed).")
+            m = st.columns(6)
+            m[0].metric("4H Trend", str(diag.get("trend_4h") or "Unavailable"))
+            m[1].metric(
+                "MACD & ATR%" if active_id == "macd_15m" else "EMA Alignment",
+                str(diag.get("ema_alignment") or "Unavailable"),
+            )
+            adx_val = diag.get("adx_val")
+            m[2].metric("ADX(14)", f"{float(adx_val):.2f}" if adx_val is not None else "Unavailable")
+            m[3].metric("ATR(14)", ui.fmt_price(diag.get("atr_val")))
+            m[4].metric("Entry Ref", ui.fmt_price(diag.get("entry_ref")))
+            m[5].metric("Stop Ref", ui.fmt_price(diag.get("stop_ref")))
+
+            if log_now:
+                with db.conn() as c:
+                    c.execute(
+                        """INSERT INTO signals(
+                            ts, market, signal, note, market_type, trend_4h, entry_cond,
+                            ema_alignment, adx_val, atr_val, entry_ref, stop_ref, status
+                        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (
+                            time.time(), eval_pair, sig_disp, reason_disp, s["market_type"],
+                            diag.get("trend_4h"), diag.get("entry_cond"), diag.get("ema_alignment"),
+                            diag.get("adx_val"), diag.get("atr_val"), diag.get("entry_ref"), diag.get("stop_ref"),
+                            "MANUAL_CHECK",
+                        ),
+                    )
+                st.success("Signal snapshot logged to database (no trade executed).")
     except Exception as e:
         st.error(f"Could not evaluate live signal for {eval_pair}: {e}")
 
@@ -363,53 +687,75 @@ def render_open_positions(s, analytics, prices):
     positions = analytics["open_positions"]
     if not positions:
         st.info("No open paper positions.")
-        return
+    else:
+        rows = []
+        for p in positions:
+            rows.append({
+                "Trade ID": p["id"],
+                "Account": str(p["market_type"]).upper(),
+                "Instrument": p["market"],
+                "Direction": p["side"],
+                "Entry Price": ui.fmt_price(p["entry"]),
+                "Current Price": ui.fmt_price(p["current_price"]),
+                "Quantity": ui.fmt_qty(p["qty"]),
+                "Position Value": ui.fmt_usd(p["position_value"]),
+                "Initial Stop-Loss": ui.fmt_price(p["initial_stop"]),
+                "Current Trailing Stop": ui.fmt_price(p["stop"]),
+                "Unrealized Gross P&L": ui.fmt_usd(p["unrealized_gross"], signed=True),
+                "Est. Exit Fees": ui.fmt_usd(p["est_exit_fee"]),
+                "Unrealized Net P&L": ui.fmt_usd(p["unrealized_net"], signed=True),
+                "Margin Used": ui.fmt_usd(p["margin_used"]),
+                "Leverage": f"{p['leverage']:.1f}x",
+                "Funding Accrued": ui.fmt_usd(p["funding_accrued"]),
+                "Current Risk": ui.fmt_usd(p["current_risk"]),
+            })
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-    rows = []
-    for p in positions:
-        rows.append({
-            "Trade ID": p["id"],
-            "Account": str(p["market_type"]).upper(),
-            "Instrument": p["market"],
-            "Direction": p["side"],
-            "Entry Price": ui.fmt_price(p["entry"]),
-            "Current Price": ui.fmt_price(p["current_price"]),
-            "Quantity": ui.fmt_qty(p["qty"]),
-            "Position Value": ui.fmt_usd(p["position_value"]),
-            "Initial Stop-Loss": ui.fmt_price(p["initial_stop"]),
-            "Current Trailing Stop": ui.fmt_price(p["stop"]),
-            "Unrealized Gross P&L": ui.fmt_usd(p["unrealized_gross"], signed=True),
-            "Est. Exit Fees": ui.fmt_usd(p["est_exit_fee"]),
-            "Unrealized Net P&L": ui.fmt_usd(p["unrealized_net"], signed=True),
-            "Margin Used": ui.fmt_usd(p["margin_used"]),
-            "Leverage": f"{p['leverage']:.1f}x",
-            "Funding Accrued": ui.fmt_usd(p["funding_accrued"]),
-            "Current Risk": ui.fmt_usd(p["current_risk"]),
-        })
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.subheader("Position Detail & Manual Paper Close")
+        pos_ids = [p["id"] for p in positions]
+        sel_id = st.selectbox("Select Position ID", pos_ids)
+        sel_pos = next(p for p in positions if p["id"] == sel_id)
 
-    st.subheader("Position Detail & Manual Paper Close")
-    pos_ids = [p["id"] for p in positions]
-    sel_id = st.selectbox("Select Position ID", pos_ids)
-    sel_pos = next(p for p in positions if p["id"] == sel_id)
+        d1, d2, d3, d4 = st.columns(4)
+        d1.metric("Opened At", ui.fmt_ts(sel_pos["opened_at"]))
+        d2.metric("Entry Fee + Slippage", ui.fmt_usd((sel_pos.get("entry_fee") or 0) + (sel_pos.get("slippage") or 0)))
+        d3.metric("Est. Liquidation Price", ui.fmt_price(sel_pos["liquidation_price"]) if sel_pos["liquidation_price"] else "N/A (Spot)")
+        d4.metric("Signal Note", str(sel_pos.get("signal_note") or sel_pos.get("reason") or "Unavailable"))
 
-    d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Opened At", ui.fmt_ts(sel_pos["opened_at"]))
-    d2.metric("Entry Fee + Slippage", ui.fmt_usd((sel_pos.get("entry_fee") or 0) + (sel_pos.get("slippage") or 0)))
-    d3.metric("Est. Liquidation Price", ui.fmt_price(sel_pos["liquidation_price"]) if sel_pos["liquidation_price"] else "N/A (Spot)")
-    d4.metric("Signal Note", str(sel_pos.get("signal_note") or sel_pos.get("reason") or "Unavailable"))
+        cur_px = sel_pos["current_price"]
+        confirm_close = st.checkbox(f"Confirm manual PAPER close of #{sel_id} ({sel_pos['market']} {sel_pos['side']})")
+        if st.button("Close Paper Position Now", type="primary", disabled=not (confirm_close and cur_px is not None)):
+            pnl = accounting.close_paper_trade(s, sel_pos, cur_px, "manual close")
+            if pnl is None:
+                st.warning(f"Paper position #{sel_id} was already closed.")
+            else:
+                st.success(f"Paper position #{sel_id} closed at {ui.fmt_price(cur_px)}. Net P&L: {ui.fmt_usd(pnl, signed=True)}")
+            st.rerun()
+        if cur_px is None:
+            st.warning("Cannot manually close position because genuine CoinDCX market price is currently unavailable.")
 
-    cur_px = sel_pos["current_price"]
-    confirm_close = st.checkbox(f"Confirm manual PAPER close of #{sel_id} ({sel_pos['market']} {sel_pos['side']})")
-    if st.button("Close Paper Position Now", type="primary", disabled=not (confirm_close and cur_px is not None)):
-        pnl = accounting.close_paper_trade(s, sel_pos, cur_px, "manual close")
-        if pnl is None:
-            st.warning(f"Paper position #{sel_id} was already closed.")
-        else:
-            st.success(f"Paper position #{sel_id} closed at {ui.fmt_price(cur_px)}. Net P&L: {ui.fmt_usd(pnl, signed=True)}")
-        st.rerun()
-    if cur_px is None:
-        st.warning("Cannot manually close position because genuine CoinDCX market price is currently unavailable.")
+    st.subheader("Paper Orders & Read-Only Reconciliation")
+    orders = db.get_paper_orders(limit=50)
+    if orders:
+        odf = pd.DataFrame(orders)[
+            ["order_id", "strategy_id", "market", "side", "requested_qty", "executed_qty", "avg_fill_price", "stop", "take_profit", "status", "trade_id", "reject_reason"]
+        ]
+        st.dataframe(odf, use_container_width=True, hide_index=True)
+    else:
+        st.caption("No paper orders recorded yet.")
+
+    rec = reconciliation.reconcile_paper_state()
+    if rec["ok"]:
+        st.success(
+            f"Reconciliation: {rec['status']} | Orders: {rec['summary']['orders']} | "
+            f"Executions: {rec['summary']['executions']} | Trades: {rec['summary']['trades']} | "
+            f"Open: {rec['summary']['open_trades']}"
+        )
+    else:
+        st.warning(f"Reconciliation: {rec['status']} ({rec['issue_count']} issue(s) detected, read-only).")
+        for cat, msgs in rec["categories"].items():
+            for msg in msgs:
+                st.error(f"[{cat}] {msg}")
 
 
 def render_trade_history(trades):
@@ -1122,26 +1468,27 @@ def render_strategy_management(s, trades):
     c_gate1.metric("Bot Execution Status", "RUNNING (Stop to switch)" if bot_running else "STOPPED (Safe to switch)")
     c_gate2.metric("Open Paper Positions", f"{open_cnt} OPEN (0 required to switch)" if open_cnt > 0 else "0 OPEN (Safe to switch)")
 
+    tc_colors = ui.get_colors()
     cols = st.columns(len(strategies))
     for col, strat in zip(cols, strategies):
         sid = strat["id"]
         is_active = sid == active_id
         is_selected = sid == pending_id
-        border_color = "#F0B90B" if (is_active or is_selected) else "#1E293B"
+        border_color = tc_colors["gold"] if (is_active or is_selected) else tc_colors["border"]
         status_label = "ACTIVE" if is_active else ("SELECTED (PENDING APPLY)" if is_selected else "AVAILABLE")
         badge_bg = "rgba(240,185,11,0.18)" if is_active else ("rgba(59,130,246,0.18)" if is_selected else "rgba(148,163,184,0.12)")
-        badge_fg = "#F0B90B" if is_active else ("#60A5FA" if is_selected else "#94A3B8")
+        badge_fg = tc_colors["gold_text"] if is_active else (tc_colors["blue"] if is_selected else tc_colors["muted"])
 
         with col:
             st.markdown(
                 f"""
-                <div style="background:#0F1624;border:1px solid {border_color};border-radius:10px;padding:16px 18px;margin-bottom:10px;">
+                <div style="background:{tc_colors['panel']};border:1px solid {border_color};border-radius:10px;padding:16px 18px;margin-bottom:10px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <span style="font-size:1.05rem;font-weight:700;color:#F8FAFC;">{strat['name']}</span>
+                    <span style="font-size:1.05rem;font-weight:700;color:{tc_colors['text_strong']};">{strat['name']}</span>
                     <span style="background:{badge_bg};color:{badge_fg};padding:3px 9px;border-radius:6px;font-size:0.75rem;font-weight:700;">{status_label}</span>
                   </div>
-                  <div style="color:#CBD5E1;font-size:0.86rem;margin-bottom:10px;">{strat['description']}</div>
-                  <div style="color:#94A3B8;font-size:0.82rem;line-height:1.55;">
+                  <div style="color:{tc_colors['text']};font-size:0.86rem;margin-bottom:10px;">{strat['description']}</div>
+                  <div style="color:{tc_colors['muted']};font-size:0.82rem;line-height:1.55;">
                     <b>Timeframe:</b> {strat['timeframe']}<br/>
                     <b>LONG Model:</b> {strat['long_model']}<br/>
                     <b>SHORT Model:</b> {strat['short_model']}<br/>

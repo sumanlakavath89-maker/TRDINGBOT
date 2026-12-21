@@ -2,6 +2,7 @@
 import time
 import db
 import accounting
+import compounding
 
 
 def _total_capital(s):
@@ -12,10 +13,17 @@ def _total_capital(s):
     return float(s.get("capital", 10000.0))
 
 
-def _account_capital(s, market_type):
-    if str(market_type).lower() == "spot":
-        return float(s.get("spot_capital", _total_capital(s)))
-    return float(s.get("futures_capital", _total_capital(s)))
+def _account_capital(s, market_type, now_ts=None):
+    base = (
+        float(s.get("spot_capital", _total_capital(s)))
+        if str(market_type).lower() == "spot"
+        else float(s.get("futures_capital", _total_capital(s)))
+    )
+    try:
+        comp = compounding.sync_daily_compounding(s, now_ts=now_ts)
+        return float(comp["current_compounded_capital"])
+    except Exception:
+        return base
 
 
 def position_size(s, entry, atr, stop_price=None):
@@ -56,45 +64,23 @@ def fee(s, price, qty):
 
 def daily_pnl_breakdown(s, trades=None, current_prices=None, now_ts=None):
     now_ts = now_ts or time.time()
-    start = now_ts - (now_ts % 86400)
     if trades is None:
         trades = db.get_trades()
-    closed_today = [
-        t for t in trades
-        if t["status"] == "CLOSED" and (t.get("closed_at") or 0) >= start
-    ]
-    realized_daily = sum(float(t.get("pnl") or 0.0) for t in closed_today)
+    comp = compounding.sync_daily_compounding(s, trades=trades, current_prices=current_prices, now_ts=now_ts)
+    realized_daily = float(comp["today_realized_pnl"])
+    unrealized_available = bool(comp["unrealized_included"])
+    unrealized_daily = comp["today_unrealized_pnl"]
 
-    opened = [t for t in trades if t["status"] == "OPEN"]
-    unrealized_daily = 0.0
-    unrealized_available = True
-    if opened:
-        if current_prices is None:
-            unrealized_available = False
-            unrealized_daily = None
-        else:
-            for t in opened:
-                px = current_prices.get(t["market"])
-                if px is None:
-                    unrealized_available = False
-                    unrealized_daily = None
-                    break
-                enriched = accounting.enrich_open_position(t, px, s, now_ts)
-                unrealized_daily += enriched["unrealized_net"]
-
-    total_cap = _total_capital(s)
-    prior_realized = sum(
-        float(t.get("pnl") or 0.0)
-        for t in trades
-        if t["status"] == "CLOSED" and (t.get("closed_at") or 0) < start
-    )
-    starting_daily_cap = max(0.0, total_cap + prior_realized)
+    starting_daily_cap = float(comp["today_starting_capital"])
     daily_limit_amt = starting_daily_cap * float(s.get("daily_loss_pct", 5.0)) / 100.0
     total_daily = (realized_daily + unrealized_daily) if unrealized_available else realized_daily
     remaining_allowance = daily_limit_amt + total_daily
     breached = total_daily <= -daily_limit_amt
 
     return {
+        "ist_date": comp["ist_date"],
+        "starting_daily_capital": starting_daily_cap,
+        "current_compounded_capital": float(comp["current_compounded_capital"]),
         "daily_loss_limit": daily_limit_amt,
         "realized_daily_pnl": realized_daily,
         "unrealized_daily_pnl": unrealized_daily,
@@ -131,7 +117,16 @@ def portfolio_risk_summary(s, trades, current_prices=None, market_stale=False, n
     max_exp_pct = float(s.get("max_exposure_pct", 100.0))
     max_open_pos = int(float(s.get("max_open_positions", 3)))
 
+    # Maximum total account loss relative to initial starting-equity baseline
+    orig_baseline = compounding.get_original_configured_capital(s)
+    max_total_loss_pct = float(s.get("max_total_loss_pct", 10.0))
+    min_equity_floor = orig_baseline * (1.0 - max_total_loss_pct / 100.0)
+    cur_comp_eq = float(daily.get("current_compounded_capital") or orig_baseline)
+    total_loss_breached = orig_baseline > 0 and cur_comp_eq <= min_equity_floor
+
     warnings = []
+    if total_loss_breached:
+        warnings.append(f"Max total account loss limit ({max_total_loss_pct:.1f}%) breached: new entries are blocked.")
     if daily["breached"]:
         warnings.append("Daily loss limit breached: new entries are blocked.")
     elif daily["daily_loss_limit"] > 0 and daily["remaining_allowance"] < daily["daily_loss_limit"] * 0.25:
@@ -145,12 +140,16 @@ def portfolio_risk_summary(s, trades, current_prices=None, market_stale=False, n
     if market_stale:
         warnings.append("Market data is stale or unavailable: new entries are blocked.")
 
-    trading_status = "BLOCKED" if (daily["breached"] or market_stale or len(opened) >= max_open_pos) else (
+    trading_status = "BLOCKED" if (total_loss_breached or daily["breached"] or market_stale or len(opened) >= max_open_pos) else (
         "ACTIVE" if s.get("running") else "STOPPED"
     )
 
     return {
         **daily,
+        "baseline_capital": orig_baseline,
+        "max_total_loss_pct": max_total_loss_pct,
+        "min_equity_floor": min_equity_floor,
+        "total_loss_breached": total_loss_breached,
         "risk_pct_per_trade": float(s.get("risk_pct", 0.5)),
         "current_open_risk": open_risk,
         "account_exposure": notional_exposure,
@@ -168,9 +167,11 @@ def portfolio_risk_summary(s, trades, current_prices=None, market_stale=False, n
     }
 
 
-def can_open_new_trade(s, trades, market_type, required_margin, market_stale=False, current_prices=None):
+def can_open_new_trade(s, trades, market_type, required_margin, market_stale=False, current_prices=None, now_ts=None):
     reasons = []
-    summary = portfolio_risk_summary(s, trades, current_prices=current_prices, market_stale=market_stale)
+    summary = portfolio_risk_summary(s, trades, current_prices=current_prices, market_stale=market_stale, now_ts=now_ts)
+    if summary.get("total_loss_breached"):
+        reasons.append("Max total account loss limit breached")
     if summary["breached"]:
         reasons.append("Daily loss limit breached")
     if market_stale:
@@ -182,7 +183,7 @@ def can_open_new_trade(s, trades, market_type, required_margin, market_stale=Fal
     if new_exposure_pct > summary["max_exposure_pct"]:
         reasons.append("Max account exposure exceeded")
 
-    analytics = accounting.compute_analytics(s, trades, current_prices or {})
+    analytics = accounting.compute_analytics(s, trades, current_prices or {}, now_ts=now_ts)
     if str(market_type).lower() == "spot":
         if required_margin > analytics["spot"]["available_cash"]:
             reasons.append("Insufficient Spot available cash")

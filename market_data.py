@@ -85,7 +85,7 @@ def candles(pair, interval, limit=300):
         for col in ("open", "high", "low", "close", "volume"):
             df[col] = df[col].astype(float)
         df["time"] = df["time"].astype(float)
-        df = df.sort_values("time").reset_index(drop=True)
+        df = df.sort_values("time").drop_duplicates(subset=["time"], keep="last").reset_index(drop=True)
         df["dt"] = pd.to_datetime(df["time"].apply(_to_seconds), unit="s", utc=True)
         db.set_state("last_candle_fetch_ts", str(time.time()))
         db.set_state("last_candle_fetch_ok", "1")

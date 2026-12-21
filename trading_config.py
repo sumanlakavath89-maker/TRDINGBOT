@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import math
 import os
 import time
 import requests
@@ -30,6 +31,7 @@ TRADING_CONFIG_DEFAULTS = {
     "risk_pct": 0.5,
     "rr_ratio": 3.0,
     "daily_loss_pct": 5.0,
+    "max_total_loss_pct": 10.0,
     "market_type": "futures",
     "execution_mode": "Paper Trading",
     "long_strategy": FIXED_LONG_STRATEGY,
@@ -83,12 +85,18 @@ def validate_trading_config(cfg: dict) -> tuple[bool, list[str]]:
         errs.append("Risk per trade must be between 0.05% and 5.0%.")
 
     rr = float(cfg.get("rr_ratio", 0.0))
-    if abs(rr - 3.0) > 1e-6:
-        errs.append("Risk-to-reward ratio is locked at 1:3 (3.0) for Model B + Original S4.4.")
+    if not (1.0 <= rr <= 10.0):
+        errs.append("Risk-to-reward ratio must be between 1:1 (1.0) and 1:10 (10.0).")
 
     daily_loss = float(cfg.get("daily_loss_pct", 0.0))
     if not (0.5 <= daily_loss <= 25.0):
         errs.append("Daily maximum loss must be between 0.5% and 25.0%.")
+
+    max_total_loss = float(cfg.get("max_total_loss_pct", 10.0))
+    if not (1.0 <= max_total_loss <= 50.0):
+        errs.append("Maximum total account loss must be between 1.0% and 50.0%.")
+    elif max_total_loss < daily_loss:
+        errs.append("Maximum total account loss cannot be less than daily maximum loss.")
 
     mtype = str(cfg.get("market_type", "")).lower()
     if mtype != "futures":
@@ -108,53 +116,98 @@ def validate_trading_config(cfg: dict) -> tuple[bool, list[str]]:
 
 
 def save_trading_config(cfg: dict) -> tuple[bool, list[str]]:
-    """Validate and persist configuration to DB WITHOUT starting the bot."""
+    """Validate and persist configuration to DB WITHOUT starting the bot or resetting compounded history."""
     ok, errs = validate_trading_config(cfg)
     if not ok:
         return False, errs
-    db.set_state(STATE_KEY, json.dumps(cfg))
-    db.set_setting("futures_capital", float(cfg["paper_capital"]))
-    db.set_setting("spot_capital", 0.0)
-    db.set_setting("capital", float(cfg["paper_capital"]))
-    db.set_setting("risk_pct", float(cfg["risk_pct"]))
-    db.set_setting("daily_loss_pct", float(cfg["daily_loss_pct"]))
+
+    has_history = bool(db.get_trades()) or any(
+        int(r.get("finalized") or 0) == 1 for r in db.get_daily_snapshots(limit=10)
+    )
+    persisted_cfg = dict(cfg)
+    if has_history:
+        # Never reset initial capital baseline when existing trades/compounded history exist
+        s_cur = db.get_settings()
+        orig_fut = float(s_cur.get("futures_capital") or 0.0)
+        if orig_fut > 0:
+            persisted_cfg["paper_capital"] = orig_fut
+
+    db.set_state(STATE_KEY, json.dumps(persisted_cfg))
+    if not has_history:
+        db.set_setting("futures_capital", float(persisted_cfg["paper_capital"]))
+        db.set_setting("spot_capital", 0.0)
+        db.set_setting("capital", float(persisted_cfg["paper_capital"]))
+    db.set_setting("rr_ratio", float(persisted_cfg["rr_ratio"]))
+    db.set_setting("risk_pct", float(persisted_cfg["risk_pct"]))
+    db.set_setting("daily_loss_pct", float(persisted_cfg["daily_loss_pct"]))
+    db.set_setting("max_total_loss_pct", float(persisted_cfg.get("max_total_loss_pct", 10.0)))
     db.set_setting("market_type", "futures")
-    db.set_setting("pair", str(cfg.get("pair", "B-BTC_USDT")))
-    db.set_setting("fee_pct", float(cfg.get("fee_pct", 0.059)))
-    db.set_setting("slippage_pct", float(cfg.get("slippage_pct", 0.05)))
-    db.set_setting("funding_rate_pct", float(cfg.get("funding_rate_pct", 0.01)))
-    db.set_setting("max_leverage", float(cfg.get("max_leverage", 3.0)))
+    db.set_setting("pair", str(persisted_cfg.get("pair", "B-BTC_USDT")))
+    db.set_setting("fee_pct", float(persisted_cfg.get("fee_pct", 0.059)))
+    db.set_setting("slippage_pct", float(persisted_cfg.get("slippage_pct", 0.05)))
+    db.set_setting("funding_rate_pct", float(persisted_cfg.get("funding_rate_pct", 0.01)))
+    db.set_setting("max_leverage", float(persisted_cfg.get("max_leverage", 3.0)))
     # Saving configuration MUST NOT auto-start the bot
-    db.log_event("INFO", "trading_config", f"Saved paper trading config (capital={cfg['paper_capital']}, risk={cfg['risk_pct']}%). Bot unchanged.")
+    db.log_event(
+        "INFO",
+        "trading_config",
+        f"Saved paper trading config (capital={persisted_cfg['paper_capital']}, rr=1:{persisted_cfg['rr_ratio']}, "
+        f"daily_loss={persisted_cfg['daily_loss_pct']}%, max_total_loss={persisted_cfg.get('max_total_loss_pct', 10.0)}%, "
+        f"risk={persisted_cfg['risk_pct']}%). Bot unchanged.",
+    )
     return True, []
 
 
 def calculate_planned_risk_and_sizing(cfg: dict, entry_price: float, stop_price: float, expected_funding_intervals: int = 1) -> dict:
     """Size quantity from entry, stop distance, fees, slippage, and funding so total risk <= planned risk."""
     cap = float(cfg.get("paper_capital", 10000.0))
-    risk_pct = float(cfg.get("risk_pct", 0.5))
+    risk_pct = min(float(cfg.get("risk_pct", 0.5)), 0.5)
     daily_loss_pct = float(cfg.get("daily_loss_pct", 5.0))
-    planned_risk = cap * risk_pct / 100.0
-    daily_loss_limit = cap * daily_loss_pct / 100.0
+    planned_risk = max(0.0, cap * risk_pct / 100.0)
+    daily_loss_limit = max(0.0, cap * daily_loss_pct / 100.0)
 
-    stop_dist = abs(float(entry_price) - float(stop_price))
-    if entry_price <= 0 or stop_dist <= 0:
-        return {"ok": False, "error": "Entry price and stop distance must be positive.", "planned_risk_usdt": planned_risk, "daily_loss_limit_usdt": daily_loss_limit, "qty": 0.0}
+    if (
+        cap <= 0
+        or entry_price is None
+        or stop_price is None
+        or not (math.isfinite(float(entry_price)) and math.isfinite(float(stop_price)))
+    ):
+        return {"ok": False, "error": "Capital, entry price, and stop-loss must be valid finite numbers.", "planned_risk_usdt": planned_risk, "daily_loss_limit_usdt": daily_loss_limit, "qty": 0.0}
 
-    fee_rate = float(cfg.get("fee_pct", 0.059)) / 100.0
-    slip_rate = float(cfg.get("slippage_pct", 0.05)) / 100.0
+    entry_f = float(entry_price)
+    stop_f = float(stop_price)
+    stop_dist = abs(entry_f - stop_f)
+    if entry_f <= 0 or stop_f <= 0 or stop_dist <= 0:
+        return {"ok": False, "error": "Entry price, stop price, and stop distance must be positive.", "planned_risk_usdt": planned_risk, "daily_loss_limit_usdt": daily_loss_limit, "qty": 0.0}
+    if stop_dist / entry_f > 0.50:
+        return {"ok": False, "error": "Stop distance exceeds 50% of entry price; trade rejected.", "planned_risk_usdt": planned_risk, "daily_loss_limit_usdt": daily_loss_limit, "qty": 0.0}
+
+    fee_rate = max(0.0, float(cfg.get("fee_pct", 0.059))) / 100.0
+    slip_rate = max(0.0, float(cfg.get("slippage_pct", 0.05))) / 100.0
     fund_rate = max(0.0, float(cfg.get("funding_rate_pct", 0.01)) / 100.0) * max(0, int(expected_funding_intervals))
     charge_rate = fee_rate + slip_rate
 
-    loss_per_unit = stop_dist + (float(entry_price) + max(0.0, float(stop_price))) * charge_rate + float(entry_price) * fund_rate
-    lev = float(cfg.get("max_leverage", 3.0))
+    loss_per_unit = stop_dist + (entry_f + stop_f) * charge_rate + entry_f * fund_rate
+    lev = min(max(1.0, float(cfg.get("max_leverage", 3.0))), 3.0)
     raw_qty = planned_risk / loss_per_unit if loss_per_unit > 0 else 0.0
-    max_qty_lev = (cap * lev) / float(entry_price)
+    max_qty_lev = (cap * lev) / entry_f
     qty = min(raw_qty, max_qty_lev)
 
-    notional = qty * float(entry_price)
-    est_fees = (float(entry_price) + float(stop_price)) * qty * fee_rate
-    est_slip = (float(entry_price) + float(stop_price)) * qty * slip_rate
+    min_qty = float(cfg.get("min_qty", 1e-5))
+    min_notional = float(cfg.get("min_notional_usdt", 1.0))
+    notional = qty * entry_f
+    if qty < min_qty or notional < min_notional:
+        return {
+            "ok": False,
+            "error": f"Position size below minimum precision/notional (qty={qty:.8f}, notional={notional:.4f} USDT).",
+            "planned_risk_usdt": round(planned_risk, 2),
+            "daily_loss_limit_usdt": round(daily_loss_limit, 2),
+            "qty": 0.0,
+            "notional_usdt": round(notional, 4),
+        }
+
+    est_fees = (entry_f + stop_f) * qty * fee_rate
+    est_slip = (entry_f + stop_f) * qty * slip_rate
     est_funding = notional * fund_rate
     total_est_risk = stop_dist * qty + est_fees + est_slip + est_funding
 

@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 import db
+import market_data
 import trading_config as tc
 import strategy_macd_exp as smacd
 import backtester_macd_stage3 as s3
@@ -152,13 +153,25 @@ def switch_active_strategy(target_id: str, confirmed: bool) -> tuple[bool, str]:
 
 def _evaluate_macd_15m_strategy(h4_closed: pd.DataFrame, m15_closed: pd.DataFrame) -> dict:
     """Evaluate 15-Minute MACD Strategy (F2 LONG / Stage 4C SHORT) on closed 15M + 4H candles."""
+    base_diag = {
+        "strategy_id": "macd_15m",
+        "trend_4h": "UNAVAILABLE",
+        "ema_alignment": "UNAVAILABLE",
+        "adx_val": None,
+        "atr_val": None,
+        "entry_ref": None,
+        "stop_ref": None,
+        "entry_cond": "NONE",
+    }
     if h4_closed is None or m15_closed is None or len(h4_closed) < 205 or len(m15_closed) < 120:
-        return {"signal": "NO_TRADE", "atr_val": None, "reason": "Insufficient closed candles for 15M MACD strategy", "strategy_id": "macd_15m"}
+        return {
+            **base_diag,
+            "signal": "NO_TRADE",
+            "entry_cond": "INSUFFICIENT_DATA",
+            "reason": "Insufficient closed candles for 15M MACD strategy (need >=205 4H and >=120 15M)",
+        }
 
     h4_dir = str(smacd.classify_4h_direction(h4_closed).iloc[-1])
-    if h4_dir == "SIDEWAYS":
-        return {"signal": "NO_TRADE", "atr_val": None, "reason": "Sideways 4H regime (15M MACD: no trades)", "strategy_id": "macd_15m"}
-
     ind = s3.compute_causal_atr_threshold(smacd.precompute_indicators(m15_closed), q=0.33)
     dmi = adx_exp.compute_adx_di(ind, 14)
     ind["adx14"] = dmi["adx14"]
@@ -167,16 +180,46 @@ def _evaluate_macd_15m_strategy(h4_closed: pd.DataFrame, m15_closed: pd.DataFram
 
     i = len(ind) - 1
     atr_v = float(ind["atr14"].iloc[i])
+    atr_out = atr_v if np.isfinite(atr_v) else None
+    adx_raw = float(ind["adx14"].iloc[i])
+    adx_out = adx_raw if np.isfinite(adx_raw) else None
     ap = float(ind["atr_pct"].iloc[i])
     th = float(ind["atr_pct_thresh"].iloc[i])
+    macd_v = float(ind["macd"].iloc[i])
+    macd_s = float(ind["macd_signal"].iloc[i])
+    close_v = float(ind["close"].iloc[i])
+    macd_state = "BULL" if (np.isfinite(macd_v) and np.isfinite(macd_s) and macd_v > macd_s) else "BEAR"
+    atr_state = f"ATR% {ap:.2f}%" if np.isfinite(ap) else "ATR% N/A"
+
+    diag_ctx = {
+        **base_diag,
+        "trend_4h": h4_dir,
+        "ema_alignment": f"MACD {macd_state} | {atr_state}",
+        "adx_val": adx_out,
+        "atr_val": atr_out,
+        "entry_ref": close_v if np.isfinite(close_v) else None,
+        "macd_val": macd_v if np.isfinite(macd_v) else None,
+        "macd_signal": macd_s if np.isfinite(macd_s) else None,
+        "atr_pct": ap if np.isfinite(ap) else None,
+        "atr_pct_thresh": th if np.isfinite(th) else None,
+    }
+
+    if h4_dir == "SIDEWAYS":
+        return {**diag_ctx, "signal": "NO_TRADE", "entry_cond": "SIDEWAYS_4H", "reason": "Sideways 4H regime (15M MACD: no trades)"}
+
     if not (np.isfinite(atr_v) and atr_v > 0 and np.isfinite(ap) and np.isfinite(th) and ap > th):
-        return {"signal": "NO_TRADE", "atr_val": atr_v if np.isfinite(atr_v) else None, "reason": "15M MACD filtered by causal ATR% threshold", "strategy_id": "macd_15m"}
+        return {**diag_ctx, "signal": "NO_TRADE", "entry_cond": "ATR_FILTER", "reason": "15M MACD filtered by causal ATR% threshold"}
 
     if h4_dir == "BEARISH":
         sig = smacd.evaluate_entry_at_bar(ind, i, h4_dir="BEARISH", use_4h_filter=True)
         if sig == "SHORT":
-            return {"signal": "SHORT", "atr_val": atr_v, "reason": "Stage 4C SHORT (15M MACD cross + vol + swing-low breakdown)", "strategy_id": "macd_15m"}
-        return {"signal": "NO_TRADE", "atr_val": atr_v, "reason": "No confirmed Stage 4C SHORT setup", "strategy_id": "macd_15m"}
+            return {
+                **diag_ctx,
+                "signal": "SHORT",
+                "entry_cond": "STAGE4C_SHORT",
+                "reason": "Stage 4C SHORT (15M MACD cross + vol + swing-low breakdown)",
+            }
+        return {**diag_ctx, "signal": "NO_TRADE", "entry_cond": "NONE", "reason": "No confirmed Stage 4C SHORT setup"}
 
     # F2 LONG: check if any bar in last 12 bars broke out with -DI < 12 and current bar confirms retest
     sh_series = ind["confirmed_swing_high"].astype(float).values
@@ -194,10 +237,15 @@ def _evaluate_macd_15m_strategy(h4_closed: pd.DataFrame, m15_closed: pd.DataFram
             adx_ok = float(ind["adx14"].iloc[i]) > 30.0 and float(ind["plus_di"].iloc[i]) > float(ind["minus_di"].iloc[i])
             vol_ok = np.isfinite(vsma) and vsma > 0 and vols[i] > smacd.VOL_MULT * vsma
             if touched and bull_c and macd_ok and adx_ok and vol_ok:
-                return {"signal": "LONG", "atr_val": atr_v, "reason": "F2 Breakout-Quality LONG (-DI<12 BO + Retest + ADX>30)", "strategy_id": "macd_15m"}
+                return {
+                    **diag_ctx,
+                    "signal": "LONG",
+                    "entry_cond": "F2_LONG_RETEST",
+                    "reason": "F2 Breakout-Quality LONG (-DI<12 BO + Retest + ADX>30)",
+                }
             break
 
-    return {"signal": "NO_TRADE", "atr_val": atr_v, "reason": "No confirmed F2 LONG setup", "strategy_id": "macd_15m"}
+    return {**diag_ctx, "signal": "NO_TRADE", "entry_cond": "NONE", "reason": "No confirmed F2 LONG setup"}
 
 
 def evaluate_active_strategy(h4_closed: pd.DataFrame, h1_closed: pd.DataFrame, m15_closed: pd.DataFrame | None = None, adx_min: float = 20.0, vol_mult: float = 1.2) -> dict:
@@ -205,5 +253,38 @@ def evaluate_active_strategy(h4_closed: pd.DataFrame, h1_closed: pd.DataFrame, m
     sid = get_active_strategy_id()
     if sid == "macd_15m":
         return _evaluate_macd_15m_strategy(h4_closed, m15_closed)
+
+    base_diag = {
+        "strategy_id": "s4_4h_ma",
+        "trend_4h": "UNAVAILABLE",
+        "ema_alignment": "UNAVAILABLE",
+        "adx_val": None,
+        "atr_val": None,
+        "entry_ref": None,
+        "stop_ref": None,
+        "entry_cond": "NONE",
+    }
+    if h4_closed is None or h1_closed is None or len(h4_closed) < 205 or len(h1_closed) < 60:
+        return {
+            **base_diag,
+            "signal": "NO_TRADE",
+            "entry_cond": "INSUFFICIENT_DATA",
+            "reason": "Insufficient closed candles for 4H Moving Average strategy (need >=205 4H and >=60 1H)",
+        }
+
     res = tc.evaluate_fixed_strategy(h4_closed, h1_closed, adx_min=adx_min, vol_mult=vol_mult)
-    return {**res, "strategy_id": "s4_4h_ma"}
+    try:
+        ind_diag = market_data.analyze_signal(h4_closed, h1_closed, {"adx_min": adx_min, "vol_mult": vol_mult})
+    except Exception:
+        ind_diag = {}
+    return {
+        **base_diag,
+        "trend_4h": ind_diag.get("trend_4h", "UNAVAILABLE"),
+        "ema_alignment": ind_diag.get("ema_alignment", "UNAVAILABLE"),
+        "adx_val": ind_diag.get("adx_val"),
+        "entry_ref": ind_diag.get("entry_ref"),
+        "stop_ref": ind_diag.get("stop_ref"),
+        "entry_cond": ind_diag.get("entry_cond", "NONE"),
+        **res,
+        "strategy_id": "s4_4h_ma",
+    }
